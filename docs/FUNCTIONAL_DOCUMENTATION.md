@@ -104,6 +104,10 @@ Help users identify valid trip slots quickly.
   - upcoming trip summary
   - alerts for trips to be planned in the next X days
   - workload indicator (travel days per month)
+- Dashboard loading:
+  - the dashboard and the pages embedding its widgets (planning, train bookings, hotel bookings) load all shared data with a single request
+  - data is refreshed in the background every time one of these pages is entered; data already in memory is displayed immediately without a blocking spinner
+  - each data section (trips, constraints, holidays, leaves, no-travel days, vouchers, alerts) succeeds or fails independently; a failed section shows an explicit error with a retry action
 
 ### UX expectations
 - Suggestions must be explainable (why a date is valid/invalid).

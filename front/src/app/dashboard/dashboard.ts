@@ -2,8 +2,6 @@ import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
-import { TripActions } from '../trip/store/trip.actions';
-import { SettingsActions } from '../constraints/store/settings.actions';
 import { selectAllTrips } from '../trip/store/trip.selectors';
 import { LocaleService } from '../locale.service';
 import { CalendarDay, CalendarWeek, getDayOfWeekNames } from '../calendar/calendar.utils';
@@ -22,11 +20,6 @@ import { HotelBookingDashboardComponent } from '../hotel-booking/hotel-booking-d
 export class DashboardComponent {
   private readonly store = inject(Store);
   protected readonly localeService = inject(LocaleService);
-
-  constructor() {
-    this.store.dispatch(TripActions.loadTrips());
-    this.store.dispatch(SettingsActions.loadSettings());
-  }
 
   protected readonly allTrips = this.store.selectSignal(selectAllTrips);
 

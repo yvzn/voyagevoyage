@@ -63,4 +63,15 @@ describe('AlertsService', () => {
 
     expect(result).toEqual(alert);
   });
+
+  it('exposes alerts delivered by the dashboard state and ignores failed sections', () => {
+    const alert = { id: 'a' } as Alert;
+    expect(service.dashboardAlerts()).toBeNull();
+
+    service.applyDashboardSection({ status: 'error', data: null });
+    expect(service.dashboardAlerts()).toBeNull();
+
+    service.applyDashboardSection({ status: 'ok', data: [alert] });
+    expect(service.dashboardAlerts()).toEqual([alert]);
+  });
 });

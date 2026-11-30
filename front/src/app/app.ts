@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -70,6 +70,16 @@ export class App implements OnInit {
   protected readonly leaveSectionOpen = computed(
     () => this.leaveMenuOpen() || LEAVE_ROUTES.some(route => this.currentUrl().startsWith(route)),
   );
+
+  constructor() {
+    effect(() => {
+      const alerts = this.alertsService.dashboardAlerts();
+      if (alerts) {
+        this.alerts.set(alerts);
+        this.alertsLoadError.set(false);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.localeService.syncDocumentLang();

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterModule } from '@angular/router';
 import { Component } from '@angular/core';
+import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { provideTranslateService } from '@ngx-translate/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +19,11 @@ class AlertTripTestPage {}
 
 describe('App', () => {
   const originalMatchMedia = window.matchMedia;
-  let alertsService: { getAll: ReturnType<typeof vi.fn>; updateStatus: ReturnType<typeof vi.fn> };
+  let alertsService: {
+    getAll: ReturnType<typeof vi.fn>;
+    updateStatus: ReturnType<typeof vi.fn>;
+    dashboardAlerts: ReturnType<typeof signal<Alert[] | null>>;
+  };
   let tripsService: { getAll: ReturnType<typeof vi.fn> };
   const testAlert: Alert = {
     id: 'alert-1',
@@ -44,6 +49,7 @@ describe('App', () => {
     alertsService = {
       getAll: vi.fn().mockReturnValue(of([])),
       updateStatus: vi.fn().mockReturnValue(of({ ...testAlert, status: AlertStatus.Handled })),
+      dashboardAlerts: signal<Alert[] | null>(null),
     };
     tripsService = {
       getAll: vi.fn().mockReturnValue(of([{
@@ -196,6 +202,20 @@ describe('App', () => {
     expect(alertsService.updateStatus).toHaveBeenCalledWith(testAlert.id, status);
     expect(compiled.querySelector('article')).toBeNull();
     expect(compiled.textContent).toContain(feedbackKey);
+  });
+
+  it('should show the alerts delivered by the dashboard state', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[aria-controls="alerts-drawer"]')?.textContent).not.toContain('1');
+
+    alertsService.dashboardAlerts.set([testAlert]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(compiled.querySelector('[aria-controls="alerts-drawer"]')?.textContent).toContain('1');
   });
 
   it('should have a skip link to main content', async () => {

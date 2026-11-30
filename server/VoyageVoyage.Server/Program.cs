@@ -60,6 +60,7 @@ builder.Services.AddScoped<IPersonalLeaveService, PersonalLeaveService>();
 builder.Services.AddScoped<INoTravelDayService, NoTravelDayService>();
 builder.Services.AddScoped<IVoucherService, VoucherService>();
 builder.Services.AddScoped<IAnomalyDetectionService, AnomalyDetectionService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddSingleton<ITripAnalysisQueue, TripAnalysisQueue>();
 builder.Services.AddHostedService<TripAnalysisBackgroundService>();
 builder.Services.AddHostedService<DbInitializerHostedService>();
