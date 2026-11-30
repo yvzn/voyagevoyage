@@ -32,7 +32,9 @@ public class TripServiceTests
             .Options;
         var db = new ApplicationDbContext(dbOptions);
 
-        var service = new TripService(db, currentUserService);
+        var calendarExportService = Substitute.For<ICalendarExportService>();
+        calendarExportService.RebuildAsync(userId).Returns(Task.CompletedTask);
+        var service = new TripService(db, currentUserService, calendarExportService);
         return (service, db);
     }
 

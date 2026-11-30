@@ -9,7 +9,10 @@ namespace VoyageVoyage.Server.Services;
 /// PostgreSQL implementation of <see cref="ITripService"/>, backed by EF Core.
 /// All operations are scoped to the authenticated user.
 /// </summary>
-public class TripService(ApplicationDbContext db, ICurrentUserService currentUserService) : ITripService
+public class TripService(
+    ApplicationDbContext db,
+    ICurrentUserService currentUserService,
+    ICalendarExportService calendarExportService) : ITripService
 {
     private string GetCurrentUserId()
     {
@@ -50,6 +53,7 @@ public class TripService(ApplicationDbContext db, ICurrentUserService currentUse
         };
         db.Trips.Add(trip);
         await db.SaveChangesAsync();
+        await calendarExportService.RebuildAsync(userId);
         return trip;
     }
 
@@ -70,6 +74,7 @@ public class TripService(ApplicationDbContext db, ICurrentUserService currentUse
         trip.TrainBooking = request.TrainBooking;
         trip.HotelBooking = request.HotelBooking;
         await db.SaveChangesAsync();
+        await calendarExportService.RebuildAsync(userId);
         return trip;
     }
 
@@ -88,6 +93,7 @@ public class TripService(ApplicationDbContext db, ICurrentUserService currentUse
         if (request.HotelBooking is not null)
             trip.HotelBooking = request.HotelBooking;
         await db.SaveChangesAsync();
+        await calendarExportService.RebuildAsync(userId);
         return trip;
     }
 
@@ -103,6 +109,7 @@ public class TripService(ApplicationDbContext db, ICurrentUserService currentUse
 
         db.Trips.Remove(trip);
         await db.SaveChangesAsync();
+        await calendarExportService.RebuildAsync(userId);
         return true;
     }
 }

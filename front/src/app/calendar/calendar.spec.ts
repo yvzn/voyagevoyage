@@ -13,6 +13,7 @@ import { selectConstraintsPerDay } from './calendar.selectors';
 import { ApiStatus } from '../trip/store/trip.reducer';
 import { TripActions } from '../trip/store/trip.actions';
 import { selectAllExpenses } from '../expense/store/expense.selectors';
+import { CalendarSubscriptionService } from './calendar-subscription.service';
 
 const EN_TRANSLATIONS = {
   calendarHeading: 'Trip calendar',
@@ -94,6 +95,13 @@ async function setupWithMockStore(trips: Trip[] = []): Promise<MockStore> {
           { selector: selectAllExpenses, value: [] },
         ],
       }),
+      {
+        provide: CalendarSubscriptionService,
+        useValue: {
+          get: vi.fn(),
+          regenerate: vi.fn(),
+        },
+      },
     ],
   }).compileComponents();
 
