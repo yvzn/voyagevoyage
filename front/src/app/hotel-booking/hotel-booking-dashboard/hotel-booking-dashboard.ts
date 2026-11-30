@@ -5,8 +5,7 @@ import { Store } from '@ngrx/store';
 import { BookingConfirmationDialogComponent } from '../../booking-confirmation/booking-confirmation-dialog/booking-confirmation-dialog';
 import { BookingConfirmationActions } from '../../booking-confirmation/store/booking-confirmation.actions';
 import { selectParseStatus } from '../../booking-confirmation/store/booking-confirmation.reducer';
-import { TripActions } from '../../trip/store/trip.actions';
-import { SettingsActions } from '../../constraints/store/settings.actions';
+import { DashboardActions } from '../../dashboard/store/dashboard.actions';
 import { selectAllTrips, selectTripsLoadStatus } from '../../trip/store/trip.selectors';
 import { selectConstraints, selectSettingsLoadStatus } from '../../constraints/store/settings.selectors';
 import { getTripStatusClass } from '../../trip/trip-status.utils';
@@ -50,8 +49,6 @@ export class HotelBookingDashboardComponent {
   readonly showImport = input<boolean>(true);
 
   constructor() {
-    this.store.dispatch(TripActions.loadTrips());
-    this.store.dispatch(SettingsActions.loadSettings());
     effect(() => {
       if (this.parseStatus() === 'success') this.isImportOpen.set(true);
     });
@@ -105,8 +102,7 @@ export class HotelBookingDashboardComponent {
   protected readonly getTripStatusClass = getTripStatusClass;
 
   retryLoad(): void {
-    this.store.dispatch(TripActions.loadTrips());
-    this.store.dispatch(SettingsActions.loadSettings());
+    this.store.dispatch(DashboardActions.loadDashboardState());
   }
 
   protected formatDate(dateStr: string): string {

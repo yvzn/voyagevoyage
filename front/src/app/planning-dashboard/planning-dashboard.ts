@@ -2,13 +2,10 @@ import { Component, ElementRef, computed, inject, input, signal, viewChild, Chan
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
-import { TripActions } from '../trip/store/trip.actions';
-import { SettingsActions } from '../constraints/store/settings.actions';
-import { PersonalLeaveActions } from '../personal-leave/store/personal-leave.actions';
+import { DashboardActions } from '../dashboard/store/dashboard.actions';
 import { selectAllTrips, selectTripsLoadStatus } from '../trip/store/trip.selectors';
 import { selectConstraints, selectPublicHolidays, selectSettingsLoadStatus } from '../constraints/store/settings.selectors';
 import { selectAllPersonalLeaves } from '../personal-leave/store/personal-leave.selectors';
-import { NoTravelDayActions } from '../no-travel-days/store/no-travel-day.actions';
 import { selectAllNoTravelDays } from '../no-travel-days/store/no-travel-day.reducer';
 import { getTripStatusClass, getTripStatusTranslationKey } from '../trip/trip-status.utils';
 import { LocaleService } from '../locale.service';
@@ -39,14 +36,6 @@ export class PlanningDashboardComponent {
 
   /** Whether to display the section heading (default: true). Set to false when embedded in a parent section. */
   readonly showHeading = input<boolean>(true);
-
-  constructor() {
-    this.store.dispatch(TripActions.loadTrips());
-    this.store.dispatch(SettingsActions.loadSettings());
-    this.store.dispatch(SettingsActions.loadPublicHolidays());
-    this.store.dispatch(PersonalLeaveActions.loadPersonalLeaves());
-    this.store.dispatch(NoTravelDayActions.loadNoTravelDays());
-  }
 
   private readonly trips = this.store.selectSignal(selectAllTrips);
   protected readonly tripsLoadStatus = this.store.selectSignal(selectTripsLoadStatus);
@@ -108,8 +97,7 @@ export class PlanningDashboardComponent {
   protected readonly formDefaultEndDate = signal<string | null>(null);
 
   retryLoad(): void {
-    this.store.dispatch(TripActions.loadTrips());
-    this.store.dispatch(SettingsActions.loadSettings());
+    this.store.dispatch(DashboardActions.loadDashboardState());
   }
 
   /** Opens the suggestions modal for the given available month. */

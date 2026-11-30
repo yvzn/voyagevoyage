@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { DashboardSection } from '../dashboard/dashboard.model';
 import { CreateVoucherRequest, UpdateVoucherRequest, Voucher, VoucherCategory } from './voucher.model';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +30,17 @@ export class VoucherService {
         this.loading.set(false);
       },
     });
+  }
+
+  /** Hydrates the vouchers from the dashboard state response, without an extra request. */
+  applyDashboardSection(section: DashboardSection<Voucher[]>): void {
+    if (section.status === 'ok' && section.data) {
+      this.vouchers.set(section.data);
+      this.loadError.set(false);
+    } else {
+      this.loadError.set(true);
+    }
+    this.loading.set(false);
   }
 
   getActiveVouchers(category?: VoucherCategory): Voucher[] {

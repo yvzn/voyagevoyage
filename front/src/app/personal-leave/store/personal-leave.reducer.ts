@@ -1,6 +1,8 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { PersonalLeave } from '../personal-leave.model';
 import { PersonalLeaveActions } from './personal-leave.actions';
+import { DashboardActions } from '../../dashboard/store/dashboard.actions';
+import { statusOnDashboardLoad } from '../../dashboard/store/dashboard.utils';
 
 export type ApiStatus = 'idle' | 'loading' | 'success' | 'failure';
 
@@ -41,6 +43,22 @@ export const personalLeaveFeature = createFeature({
       loadStatus: 'success' as ApiStatus,
     })),
     on(PersonalLeaveActions.loadPersonalLeavesFailure, (state, { error }) => ({
+      ...state,
+      loadStatus: 'failure' as ApiStatus,
+      error,
+    })),
+
+    // Dashboard state (stale-while-revalidate)
+    on(DashboardActions.loadDashboardState, (state) => ({
+      ...state,
+      loadStatus: statusOnDashboardLoad(state.loadStatus) as ApiStatus,
+    })),
+    on(DashboardActions.loadDashboardStateSuccess, (state, { state: dashboard }) =>
+      dashboard.personalLeaves.status === 'ok' && dashboard.personalLeaves.data
+        ? { ...state, leaves: dashboard.personalLeaves.data, loadStatus: 'success' as ApiStatus }
+        : { ...state, loadStatus: 'failure' as ApiStatus, error: 'Failed to load personal leaves' },
+    ),
+    on(DashboardActions.loadDashboardStateFailure, (state, { error }) => ({
       ...state,
       loadStatus: 'failure' as ApiStatus,
       error,

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { provideMockStore } from '@ngrx/store/testing';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { DashboardComponent } from './dashboard';
@@ -186,5 +186,15 @@ describe('DashboardComponent', () => {
     const todayDays = days.filter((d) => d.isToday);
     expect(todayDays.length).toBe(1);
     expect(todayDays[0].date).toBe(15);
+  });
+
+  it('should not dispatch any load action itself nor through its widgets', async () => {
+    const store = TestBed.inject(MockStore);
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(dispatchSpy).not.toHaveBeenCalled();
   });
 });
