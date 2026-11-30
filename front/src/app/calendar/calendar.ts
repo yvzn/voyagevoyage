@@ -101,6 +101,7 @@ export class CalendarComponent {
   protected readonly subscriptionUrl = signal<string | null>(null);
   protected readonly subscriptionStatus = signal<'idle' | 'loading' | 'success' | 'failure'>('idle');
   protected readonly subscriptionCopied = signal(false);
+  protected readonly subscriptionCopyFailed = signal(false);
 
   protected readonly getTripStatusDotClass = getTripStatusDotClass;
   protected readonly getTripStatusTranslationKey = getTripStatusTranslationKey;
@@ -137,13 +138,32 @@ export class CalendarComponent {
     });
   }
 
+  regenerateSubscription(): void {
+    this.subscriptionStatus.set('loading');
+    this.subscriptionCopied.set(false);
+    this.subscriptionCopyFailed.set(false);
+    this.calendarSubscriptionService.regenerate().subscribe({
+      next: subscription => {
+        this.subscriptionUrl.set(subscription.url);
+        this.subscriptionStatus.set('success');
+      },
+      error: () => this.subscriptionStatus.set('failure'),
+    });
+  }
+
   async copySubscriptionUrl(): Promise<void> {
     const url = this.subscriptionUrl();
     if (!url)
       return;
 
-    await navigator.clipboard.writeText(url);
-    this.subscriptionCopied.set(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      this.subscriptionCopied.set(true);
+      this.subscriptionCopyFailed.set(false);
+    } catch {
+      this.subscriptionCopied.set(false);
+      this.subscriptionCopyFailed.set(true);
+    }
   }
 
   private formatDayKey(day: CalendarDay): string {

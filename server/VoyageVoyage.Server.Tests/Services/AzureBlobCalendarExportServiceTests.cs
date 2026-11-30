@@ -1,5 +1,6 @@
 using VoyageVoyage.Server.Models;
 using VoyageVoyage.Server.Services;
+using Xunit;
 
 namespace VoyageVoyage.Server.Tests.Services;
 
@@ -33,7 +34,7 @@ public class AzureBlobCalendarExportServiceTests
         var calendar = AzureBlobCalendarExportService.SerializeCalendar([trip]);
 
         Assert.Contains("BEGIN:VCALENDAR", calendar);
-        Assert.Contains("REFRESH-INTERVAL:PT12H", calendar);
+        Assert.Contains("REFRESH-INTERVAL;VALUE=DURATION:PT12H", calendar);
         Assert.Contains("X-PUBLISHED-TTL:PT12H", calendar);
         Assert.Contains("UID:trip-123", calendar);
         Assert.Contains("SUMMARY:Business Trip to Lyon", calendar);
@@ -48,7 +49,7 @@ public class AzureBlobCalendarExportServiceTests
         Assert.Contains("UID:hotel-123-20260408", calendar);
         Assert.DoesNotContain("UID:hotel-123-20260409", calendar);
         Assert.Contains("SUMMARY:Hotel Hotel Central", calendar);
-        Assert.Equal(5, CountOccurrences(calendar, "TRANSP:TRANSPARENT"));
+        Assert.Equal(6, CountOccurrences(calendar, "TRANSP:TRANSPARENT"));
     }
 
     [Fact]

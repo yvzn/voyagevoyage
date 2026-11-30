@@ -64,7 +64,9 @@ public class AzureBlobCalendarExportService(
             Method = "PUBLISH",
         };
         calendar.AddProperty("X-WR-CALNAME", "VoyageVoyage");
-        calendar.AddProperty("REFRESH-INTERVAL", "PT12H");
+        var refreshInterval = new CalendarProperty("REFRESH-INTERVAL", "PT12H");
+        refreshInterval.AddParameter("VALUE", "DURATION");
+        calendar.AddProperty(refreshInterval);
         calendar.AddProperty("X-PUBLISHED-TTL", "PT12H");
 
         foreach (var trip in trips)

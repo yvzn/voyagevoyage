@@ -69,6 +69,8 @@
       "urlLabel": "Subscription URL",
       "copy": "Copy URL",
       "copied": "Copied",
+      "copyError": "The URL could not be copied. Select and copy it manually.",
+      "regenerate": "Revoke and regenerate URL",
       "refreshHint": "Calendar providers usually refresh subscriptions every 12 to 24 hours."
     },
     "addTrip": "Add trip",

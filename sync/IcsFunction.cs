@@ -33,9 +33,18 @@ public class IcsFunction(
 
         try
         {
-            var result = await blob.DownloadContentAsync(cancellationToken);
-            request.HttpContext.Response.Headers.ETag = result.Value.Details.ETag.ToString();
+            var properties = await blob.GetPropertiesAsync(cancellationToken: cancellationToken);
+            var etag = properties.Value.ETag.ToString();
+            request.HttpContext.Response.Headers.ETag = etag;
             request.HttpContext.Response.Headers.CacheControl = "private, max-age=3600, must-revalidate";
+            if (request.Headers.IfNoneMatch.Any(value =>
+                    string.Equals(value?.Trim(), etag, StringComparison.Ordinal)
+                    || string.Equals(value?.Trim(), "*", StringComparison.Ordinal)))
+            {
+                return new StatusCodeResult(StatusCodes.Status304NotModified);
+            }
+
+            var result = await blob.DownloadContentAsync(cancellationToken);
             return new FileContentResult(
                 result.Value.Content.ToArray(),
                 "text/calendar; charset=utf-8");

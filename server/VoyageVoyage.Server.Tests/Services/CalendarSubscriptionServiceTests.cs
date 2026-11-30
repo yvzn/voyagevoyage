@@ -5,6 +5,7 @@ using VoyageVoyage.Server.Authentication;
 using VoyageVoyage.Server.Data;
 using VoyageVoyage.Server.Models;
 using VoyageVoyage.Server.Services;
+using Xunit;
 
 namespace VoyageVoyage.Server.Tests.Services;
 

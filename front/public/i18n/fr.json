@@ -69,6 +69,8 @@
       "urlLabel": "URL d'abonnement",
       "copy": "Copier l'URL",
       "copied": "Copiée",
+      "copyError": "L'URL n'a pas pu être copiée. Sélectionnez-la et copiez-la manuellement.",
+      "regenerate": "Révoquer et régénérer l'URL",
       "refreshHint": "Les fournisseurs de calendrier actualisent généralement les abonnements toutes les 12 à 24 heures."
     },
     "addTrip": "Ajouter un déplacement",
