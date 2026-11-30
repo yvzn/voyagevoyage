@@ -1,0 +1,75 @@
+<section aria-labelledby="statistics-heading" class="space-y-4">
+  <h2 id="statistics-heading" class="text-2xl font-semibold text-gray-900 dark:text-white">
+    {{ 'statistics.heading' | translate }}
+  </h2>
+
+  <div class="flex items-center gap-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+    <button type="button" (click)="previousYear()"
+      class="cursor-pointer rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-200 dark:hover:bg-gray-700">
+      {{ 'statistics.previousYear' | translate }}
+    </button>
+    <span class="text-lg font-medium text-gray-900 dark:text-white" aria-live="polite">{{ selectedYear() }}</span>
+    <button type="button" (click)="nextYear()"
+      class="cursor-pointer rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-200 dark:hover:bg-gray-700">
+      {{ 'statistics.nextYear' | translate }}
+    </button>
+  </div>
+
+  @if (!hasData()) {
+    <p class="rounded-lg bg-white p-4 text-gray-700 shadow-sm dark:bg-gray-800 dark:text-gray-200" role="status">
+      {{ 'statistics.empty' | translate }}
+    </p>
+  } @else {
+    <dl class="grid gap-4 sm:grid-cols-2">
+      <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <dt class="text-sm text-gray-500 dark:text-gray-400">{{ 'statistics.yearTotal' | translate }}</dt>
+        <dd class="text-2xl font-semibold text-gray-900 dark:text-white">{{ formatCurrency(stats().total) }}</dd>
+      </div>
+      <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <dt class="text-sm text-gray-500 dark:text-gray-400">{{ 'statistics.projectedTotal' | translate }}</dt>
+        <dd class="text-2xl font-semibold text-gray-900 dark:text-white">{{ formatCurrency(projection().projectedTotal) }}</dd>
+      </div>
+    </dl>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <figure class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <figcaption class="mb-2 font-medium text-gray-900 dark:text-white">{{ 'statistics.monthlyChartTitle' | translate }}</figcaption>
+        <div class="relative h-72"><canvas #monthlyCanvas role="img" [attr.aria-label]="'statistics.monthlyChartTitle' | translate"></canvas></div>
+      </figure>
+      <figure class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <figcaption class="mb-2 font-medium text-gray-900 dark:text-white">{{ 'statistics.categoryChartTitle' | translate }}</figcaption>
+        <div class="relative h-72"><canvas #categoryCanvas role="img" [attr.aria-label]="'statistics.categoryChartTitle' | translate"></canvas></div>
+      </figure>
+      <figure class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <figcaption class="mb-2 font-medium text-gray-900 dark:text-white">{{ 'statistics.destinationChartTitle' | translate }}</figcaption>
+        <div class="relative h-72"><canvas #destinationCanvas role="img" [attr.aria-label]="'statistics.destinationChartTitle' | translate"></canvas></div>
+      </figure>
+      <figure class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+        <figcaption class="mb-2 font-medium text-gray-900 dark:text-white">{{ 'statistics.projectionChartTitle' | translate }}</figcaption>
+        <div class="relative h-72"><canvas #projectionCanvas role="img" [attr.aria-label]="'statistics.projectionChartTitle' | translate"></canvas></div>
+      </figure>
+    </div>
+
+    <div class="rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+      <h3 class="mb-2 font-medium text-gray-900 dark:text-white">{{ 'statistics.destinationTableTitle' | translate }}</h3>
+      <table class="min-w-full text-left text-sm text-gray-700 dark:text-gray-200">
+        <thead>
+          <tr>
+            <th scope="col" class="py-1 pr-4">{{ 'statistics.destination' | translate }}</th>
+            <th scope="col" class="py-1 pr-4">{{ 'statistics.tripCount' | translate }}</th>
+            <th scope="col" class="py-1">{{ 'statistics.averageCost' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of stats().destinationAverages; track row.destination) {
+            <tr>
+              <th scope="row" class="py-1 pr-4 font-normal">{{ row.destination }}</th>
+              <td class="py-1 pr-4">{{ row.tripCount }}</td>
+              <td class="py-1">{{ formatCurrency(row.average) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
