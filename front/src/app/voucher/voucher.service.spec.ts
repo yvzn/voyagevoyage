@@ -100,4 +100,18 @@ describe('VoucherService', () => {
     del.flush(null);
     expect(service.vouchers()).toEqual([]);
   });
+
+  it('hydrates vouchers from a dashboard section without any request', () => {
+    init([]);
+    service.applyDashboardSection({ status: 'ok', data: [voucher({ id: 'd' })] });
+    expect(service.vouchers().map((v) => v.id)).toEqual(['d']);
+    expect(service.loadError()).toBe(false);
+  });
+
+  it('keeps cached vouchers and flags an error when the dashboard section failed', () => {
+    init([voucher({ id: 'a' })]);
+    service.applyDashboardSection({ status: 'error', data: null });
+    expect(service.vouchers().map((v) => v.id)).toEqual(['a']);
+    expect(service.loadError()).toBe(true);
+  });
 });

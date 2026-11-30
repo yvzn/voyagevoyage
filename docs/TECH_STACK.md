@@ -170,6 +170,10 @@ This separation ensures testability at each layer: services are tested against t
 
 Each async operation exposes a dedicated status field in the store state (e.g., `loadStatus`, `createStatus`). This allows any component to observe whether an operation is `idle`, `loading`, has succeeded (`success`), or has failed (`failure`).
 
+#### 4.5.3 Dashboard state endpoint
+
+The dashboard loads its shared data through `DashboardActions.loadDashboardState`, which calls `GET /api/dashboard` once (guard `dashboardStateGuard` on the routes embedding dashboard widgets). The response contains independent sections, each with a `status` (`ok` / `error`) and `data`. Each affected slice (trips, settings, public/school holidays, personal leaves, no-travel days) handles the success action and sets its own load status; vouchers and alerts, which live in services, are hydrated by an effect. Widgets only select from the store and never dispatch load actions; their retry button re-dispatches `loadDashboardState`. On re-entry, slices that already hold data keep their `success` status and data while the refresh runs (stale-while-revalidate). Internal pages keep dispatching their individual load actions.
+
 ### 4.6 Signals
 
 Signals are the preferred primitive for local reactive state inside Angular components and lightweight UI services.
@@ -325,6 +329,11 @@ The API is responsible for:
 
 Routing rule for SPA hosting:
 - API routes must start with `/api` so non-API routes can be safely handled by the Angular SPA fallback (`index.html`) without conflicts.
+
+Dashboard aggregation:
+- `GET /api/dashboard` is served by a thin `DashboardController` delegating to `DashboardService`, which composes the existing services.
+- Sections run in parallel, each in its own DI scope (and therefore its own `DbContext`), and fail independently: a failing section is returned with status `error` instead of failing the response.
+- Existing per-resource endpoints are unchanged.
 
 ### 5.2 Controller / service decomposition
 
