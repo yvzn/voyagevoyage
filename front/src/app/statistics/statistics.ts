@@ -62,7 +62,10 @@ export class StatisticsComponent {
   private readonly translate = inject(TranslateService);
   private readonly localeService = inject(LocaleService);
 
+  protected readonly minYear = 2000;
+  protected readonly maxYear = 2099;
   protected readonly selectedYear = signal(new Date().getFullYear());
+  private readonly darkMode = signal(false);
   private readonly trips = this.store.selectSignal(selectAllTrips);
   private readonly expenses = this.store.selectSignal(selectAllExpenses);
 
@@ -83,6 +86,13 @@ export class StatisticsComponent {
   constructor() {
     this.store.dispatch(TripActions.loadTrips());
 
+    // Tailwind's `dark:` variant follows the OS color scheme; charts must follow it too
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    this.darkMode.set(darkQuery.matches);
+    const onSchemeChange = (event: MediaQueryListEvent) => this.darkMode.set(event.matches);
+    darkQuery.addEventListener('change', onSchemeChange);
+    inject(DestroyRef).onDestroy(() => darkQuery.removeEventListener('change', onSchemeChange));
+
     effect(() => {
       const trips = this.trips();
       if (trips.length > 0) {
@@ -92,6 +102,7 @@ export class StatisticsComponent {
 
     effect(() => {
       const locale = this.localeService.currentLocale();
+      const dark = this.darkMode();
       const stats = this.stats();
       const projection = this.projection();
       const canvases = [
@@ -101,6 +112,8 @@ export class StatisticsComponent {
         this.projectionCanvas(),
       ];
       this.destroyCharts();
+      Chart.defaults.color = dark ? '#e5e7eb' : '#374151';
+      Chart.defaults.borderColor = dark ? 'rgba(229, 231, 235, 0.2)' : 'rgba(0, 0, 0, 0.1)';
       if (!this.hasData() || canvases.some((c) => !c)) {
         return;
       }
@@ -201,9 +214,12 @@ export class StatisticsComponent {
   }
 
   protected onYearChange(event: Event): void {
-    const value = Number((event.target as HTMLInputElement).value || this.selectedYear());
-    if (Number.isFinite(value)) {
+    const input = event.target as HTMLInputElement;
+    const value = Number(input.value);
+    if (Number.isInteger(value) && value >= this.minYear && value <= this.maxYear) {
       this.selectedYear.set(value);
+    } else {
+      input.value = String(this.selectedYear());
     }
   }
 

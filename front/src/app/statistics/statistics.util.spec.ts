@@ -40,14 +40,34 @@ describe('statistics util', () => {
     ]);
   });
 
-  it('projects the annual total from the monthly average of elapsed months', () => {
+  it('projects the annual total from the monthly average of completed months', () => {
     const monthly = [100, 80, ...Array(10).fill(0)];
     const projection = buildAnnualProjection(monthly, 2025, new Date(2025, 1, 15));
     expect(projection.monthsElapsed).toBe(2);
-    expect(projection.projectedTotal).toBe(1080);
-    expect(projection.monthlyProjected[1]).toBe(80);
-    expect(projection.monthlyProjected[2]).toBe(90);
+    // January completed (100); February partial (80) is projected at max(80, 100); 10 months at 100
+    expect(projection.projectedTotal).toBe(1200);
+    expect(projection.monthlyProjected[0]).toBeNull();
+    expect(projection.monthlyProjected[1]).toBe(100);
+    expect(projection.monthlyProjected[2]).toBe(100);
     expect(projection.monthlyActual[2]).toBeNull();
+  });
+
+  it('does not count a barely started current month as a full month', () => {
+    const monthly = [...Array(11).fill(100), 5];
+    const projection = buildAnnualProjection(monthly, 2025, new Date(2025, 11, 4));
+    expect(projection.projectedTotal).toBe(1200);
+  });
+
+  it('keeps a current month above average as is', () => {
+    const monthly = [100, 300, ...Array(10).fill(0)];
+    const projection = buildAnnualProjection(monthly, 2025, new Date(2025, 1, 28));
+    expect(projection.projectedTotal).toBe(100 + 300 + 100 * 10);
+  });
+
+  it('uses the partial month as basis in January', () => {
+    const monthly = [50, ...Array(11).fill(0)];
+    const projection = buildAnnualProjection(monthly, 2025, new Date(2025, 0, 10));
+    expect(projection.projectedTotal).toBe(600);
   });
 
   it('uses the actual total for past years and nothing for future years', () => {
