@@ -12,7 +12,7 @@ namespace VoyageVoyage.Server.Tests.Services;
 public class CalendarSubscriptionServiceTests
 {
     [Fact]
-    public async Task GetOrCreateAsync_ReusesTokenAndRebuildsCalendar()
+    public async Task GetOrCreateAsync_ReusesTokenAndRebuildsCalendarOnlyOnCreate()
     {
         var (service, db, exporter) = CreateService();
 
@@ -21,10 +21,10 @@ public class CalendarSubscriptionServiceTests
 
         Assert.Equal(first.Url, second.Url);
         Assert.StartsWith("https://sync.example/api/ics/", first.Url);
-        Assert.EndsWith(".ics?code=function-key", first.Url);
+        Assert.EndsWith(".ics", first.Url);
         Assert.Equal(64, Uri.UnescapeDataString(first.Url.Split('/').Last().Split('.')[0]).Length);
         Assert.Single(await db.CalendarSubscriptions.ToListAsync());
-        await exporter.Received(2).RebuildAsync("user-1");
+        await exporter.Received(1).RebuildAsync("user-1");
     }
 
     [Fact]
@@ -54,7 +54,6 @@ public class CalendarSubscriptionServiceTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["CalendarSync:BaseUrl"] = "https://sync.example",
-                ["CalendarSync:FunctionKey"] = "function-key",
             })
             .Build();
         var service = new CalendarSubscriptionService(db, currentUser, exporter, configuration);

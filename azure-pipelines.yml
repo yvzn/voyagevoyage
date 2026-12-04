@@ -13,7 +13,6 @@ variables:
   # - azureServiceConnection
   # - appServiceName
   # - calendarSyncBaseUrl
-  # - syncFunctionKey
   - group: 'voyagevoyage-deployment'
   - name: buildConfiguration
     value: 'Release'
@@ -110,4 +109,4 @@ stages:
                     appType: '$(appServiceType)'
                     WebAppName: '$(appServiceName)'
                     packageForLinux: '$(Pipeline.Workspace)/server/*.zip'
-                    AppSettings: '-CalendarSync__BaseUrl "$(calendarSyncBaseUrl)" -CalendarSync__FunctionKey "$(syncFunctionKey)"'
+                    AppSettings: '-CalendarSync__BaseUrl "$(calendarSyncBaseUrl)"'

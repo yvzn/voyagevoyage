@@ -26,9 +26,11 @@ public class CalendarSubscriptionService(
             };
             db.CalendarSubscriptions.Add(subscription);
             await db.SaveChangesAsync();
+
+            // Trip changes keep the export up to date afterwards: only build it on first subscription.
+            await calendarExportService.RebuildAsync(userId);
         }
 
-        await calendarExportService.RebuildAsync(userId);
         return ToResponse(subscription);
     }
 
@@ -55,12 +57,7 @@ public class CalendarSubscriptionService(
         if (string.IsNullOrWhiteSpace(baseUrl))
             throw new InvalidOperationException("Calendar sync base URL 'CalendarSync:BaseUrl' is not configured.");
 
-        var functionKey = configuration["CalendarSync:FunctionKey"];
-        var url = $"{baseUrl}/api/ics/{subscription.Token}.ics";
-        if (!string.IsNullOrWhiteSpace(functionKey))
-            url += $"?code={Uri.EscapeDataString(functionKey)}";
-
-        return new CalendarSubscriptionResponse(url);
+        return new CalendarSubscriptionResponse($"{baseUrl}/api/ics/{subscription.Token}.ics");
     }
 
     private string GetCurrentUserId()

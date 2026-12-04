@@ -17,7 +17,7 @@ public class IcsFunction(
 {
     [Function("Ics")]
     public async Task<IActionResult> Run(
-        [HttpTrigger(AuthorizationLevel.Function, "get", Route = "ics/{token}.ics")] HttpRequest request,
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "ics/{token}.ics")] HttpRequest request,
         string token,
         CancellationToken cancellationToken)
     {
