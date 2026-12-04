@@ -59,7 +59,7 @@
     "switchToGrid": "Afficher le calendrier en grille",
     "agendaLabel": "Agenda du calendrier",
     "subscription": {
-      "openButton": "S'abonner au calendrier",
+      "openButton": "S'abonner",
       "heading": "Abonnement au calendrier",
       "description": "Ajoutez cette URL privée comme calendrier abonné dans Google Calendar ou Outlook.",
       "close": "Fermer l'abonnement au calendrier",

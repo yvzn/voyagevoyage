@@ -59,7 +59,7 @@
     "switchToGrid": "Switch to grid view",
     "agendaLabel": "Calendar agenda",
     "subscription": {
-      "openButton": "Subscribe to calendar",
+      "openButton": "Subscribe",
       "heading": "Calendar subscription",
       "description": "Add this private URL as a subscribed calendar in Google Calendar or Outlook.",
       "close": "Close calendar subscription",

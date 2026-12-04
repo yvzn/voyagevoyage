@@ -16,7 +16,8 @@ A travel and expense management assistant for recurring professional trips. It s
 ```
 front/      Angular application
 server/     ASP.NET Core Web API
-batch/      Azure Functions
+batch/      Azure Functions (scheduled jobs)
+sync/       Azure Functions (calendar ICS subscription feed)
 docs/       Functional and technical documentation
 db/         Scripts and data for local database emulator / storage emulator
 ```
@@ -26,7 +27,7 @@ db/         Scripts and data for local database emulator / storage emulator
 - [Node.js](https://nodejs.org/) 24 or later
 - [.NET SDK](https://dotnet.microsoft.com/download) 10 or later
 - A development PostgreSQL database
-- Azure Functions Core Tools (for running `batch/` locally)
+- Azure Functions Core Tools (for running `batch/` and `sync/` locally)
 - Azure Storage emulator running locally (e.g. Azurite) configured with `UseDevelopmentStorage=true`
 
 ## Build & run
@@ -49,6 +50,17 @@ cd server/VoyageVoyage.Server
 dotnet restore
 dotnet build -c Release
 dotnet run
+```
+
+**Azure Functions local settings (`batch/` and `sync/`)**
+
+Both function apps need a git-ignored `local.settings.json` to start locally (otherwise the
+Functions host fails with "Worker runtime cannot be 'None'", including under the Aspire apphost).
+Copy the example next to each project and adjust it if needed:
+
+```bash
+cp batch/local.settings.json.example batch/local.settings.json
+cp sync/local.settings.json.example sync/local.settings.json
 ```
 
 **Batch (Azure Functions)**
