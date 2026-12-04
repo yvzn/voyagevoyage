@@ -8,7 +8,7 @@ export default defineConfig({
   extends: [tseslint.configs.base],
   languageOptions: {
     parserOptions: {
-      project: './tsconfig.apphost.json',
+      projectService: true,
       tsconfigRootDir: import.meta.dirname,
     },
   },
