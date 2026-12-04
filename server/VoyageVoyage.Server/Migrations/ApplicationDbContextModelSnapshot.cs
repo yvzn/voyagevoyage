@@ -119,6 +119,26 @@ namespace VoyageVoyage.Server.Migrations
                     b.ToTable("BookingConfirmations");
                 });
 
+            modelBuilder.Entity("VoyageVoyage.Server.Models.CalendarSubscription", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("CalendarSubscriptions");
+                });
+
             modelBuilder.Entity("VoyageVoyage.Server.Models.Expense", b =>
                 {
                     b.Property<string>("Id")

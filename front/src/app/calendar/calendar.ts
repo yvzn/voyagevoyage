@@ -26,6 +26,7 @@ import { NoTravelDayActions } from '../no-travel-days/store/no-travel-day.action
 import { ExpenseActions } from '../expense/store/expense.actions';
 import { selectAllExpenses } from '../expense/store/expense.selectors';
 import { LoadingSpinnerComponent } from '../loading-spinner/loading-spinner';
+import { CalendarSubscriptionService } from './calendar-subscription.service';
 
 @Component({
   selector: 'app-calendar',
@@ -38,6 +39,7 @@ export class CalendarComponent {
   protected readonly localeService = inject(LocaleService);
   private readonly store = inject(Store);
   private readonly router = inject(Router);
+  private readonly calendarSubscriptionService = inject(CalendarSubscriptionService);
 
   constructor() {
     this.store.dispatch(TripActions.loadTrips());
@@ -95,6 +97,11 @@ export class CalendarComponent {
   protected readonly formDefaultDate = signal<string | null>(null);
 
   protected readonly viewMode = signal<'grid' | 'agenda'>(this.getDefaultViewMode());
+  protected readonly isSubscriptionOpen = signal(false);
+  protected readonly subscriptionUrl = signal<string | null>(null);
+  protected readonly subscriptionStatus = signal<'idle' | 'loading' | 'success' | 'failure'>('idle');
+  protected readonly subscriptionCopied = signal(false);
+  protected readonly subscriptionCopyFailed = signal(false);
 
   protected readonly getTripStatusDotClass = getTripStatusDotClass;
   protected readonly getTripStatusTranslationKey = getTripStatusTranslationKey;
@@ -107,6 +114,56 @@ export class CalendarComponent {
 
   toggleViewMode(): void {
     this.viewMode.update(mode => mode === 'grid' ? 'agenda' : 'grid');
+  }
+
+  openSubscription(): void {
+    this.isSubscriptionOpen.set(true);
+    if (!this.subscriptionUrl() && this.subscriptionStatus() !== 'loading')
+      this.loadSubscription();
+  }
+
+  closeSubscription(): void {
+    this.isSubscriptionOpen.set(false);
+  }
+
+  loadSubscription(): void {
+    this.subscriptionStatus.set('loading');
+    this.subscriptionCopied.set(false);
+    this.calendarSubscriptionService.get().subscribe({
+      next: subscription => {
+        this.subscriptionUrl.set(subscription.url);
+        this.subscriptionStatus.set('success');
+      },
+      error: () => this.subscriptionStatus.set('failure'),
+    });
+  }
+
+  regenerateSubscription(): void {
+    this.subscriptionStatus.set('loading');
+    this.subscriptionCopied.set(false);
+    this.subscriptionCopyFailed.set(false);
+    this.calendarSubscriptionService.regenerate().subscribe({
+      next: subscription => {
+        this.subscriptionUrl.set(subscription.url);
+        this.subscriptionStatus.set('success');
+      },
+      error: () => this.subscriptionStatus.set('failure'),
+    });
+  }
+
+  async copySubscriptionUrl(): Promise<void> {
+    const url = this.subscriptionUrl();
+    if (!url)
+      return;
+
+    try {
+      await navigator.clipboard.writeText(url);
+      this.subscriptionCopied.set(true);
+      this.subscriptionCopyFailed.set(false);
+    } catch {
+      this.subscriptionCopied.set(false);
+      this.subscriptionCopyFailed.set(true);
+    }
   }
 
   private formatDayKey(day: CalendarDay): string {

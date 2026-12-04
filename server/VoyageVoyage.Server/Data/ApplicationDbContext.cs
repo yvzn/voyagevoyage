@@ -18,6 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<BookingConfirmation> BookingConfirmations { get; set; }
     public DbSet<AnomalyAlert> AnomalyAlerts { get; set; }
     public DbSet<Voucher> Vouchers { get; set; }
+    public DbSet<CalendarSubscription> CalendarSubscriptions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -102,6 +103,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.HasKey(v => v.Id);
             entity.HasIndex(v => v.UserId);
+        });
+
+        modelBuilder.Entity<CalendarSubscription>(entity =>
+        {
+            entity.HasKey(subscription => subscription.UserId);
+            entity.HasIndex(subscription => subscription.Token).IsUnique();
         });
 
         modelBuilder.Entity<AnomalyAlert>(entity =>

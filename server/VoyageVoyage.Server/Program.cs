@@ -49,6 +49,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(postgresConnectionString));
 
 builder.Services.AddScoped<ITripService, TripService>();
+builder.Services.AddScoped<ICalendarExportService, AzureBlobCalendarExportService>();
+builder.Services.AddScoped<ICalendarSubscriptionService, CalendarSubscriptionService>();
 builder.Services.AddScoped<ITravelConstraintsService, TravelConstraintsService>();
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IExpectedExpenseService, ExpectedExpenseService>();

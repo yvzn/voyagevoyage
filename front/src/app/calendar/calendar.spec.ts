@@ -1,3 +1,4 @@
+import { Subject } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideMockStore, MockStore } from '@ngrx/store/testing';
@@ -13,6 +14,7 @@ import { selectConstraintsPerDay } from './calendar.selectors';
 import { ApiStatus } from '../trip/store/trip.reducer';
 import { TripActions } from '../trip/store/trip.actions';
 import { selectAllExpenses } from '../expense/store/expense.selectors';
+import { CalendarSubscriptionService } from './calendar-subscription.service';
 
 const EN_TRANSLATIONS = {
   calendarHeading: 'Trip calendar',
@@ -94,6 +96,13 @@ async function setupWithMockStore(trips: Trip[] = []): Promise<MockStore> {
           { selector: selectAllExpenses, value: [] },
         ],
       }),
+      {
+        provide: CalendarSubscriptionService,
+        useValue: {
+          get: vi.fn(),
+          regenerate: vi.fn(),
+        },
+      },
     ],
   }).compileComponents();
 
@@ -117,6 +126,17 @@ describe('CalendarComponent', () => {
     const fixture = TestBed.createComponent(CalendarComponent);
     const component = fixture.componentInstance;
     expect(component).toBeTruthy();
+  });
+
+  it('should load the subscription only once when opened twice while loading', () => {
+    const service = TestBed.inject(CalendarSubscriptionService);
+    vi.mocked(service.get).mockReturnValue(new Subject<{ url: string }>());
+    const component = TestBed.createComponent(CalendarComponent).componentInstance;
+
+    component.openSubscription();
+    component.openSubscription();
+
+    expect(service.get).toHaveBeenCalledTimes(1);
   });
 
   it('should display a calendar grid', async () => {
