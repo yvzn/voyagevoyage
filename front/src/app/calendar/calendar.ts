@@ -118,7 +118,7 @@ export class CalendarComponent {
 
   openSubscription(): void {
     this.isSubscriptionOpen.set(true);
-    if (!this.subscriptionUrl())
+    if (!this.subscriptionUrl() && this.subscriptionStatus() !== 'loading')
       this.loadSubscription();
   }
 
