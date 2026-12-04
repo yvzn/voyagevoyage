@@ -3,16 +3,45 @@
     {{ 'statistics.heading' | translate }}
   </h2>
 
-  <div class="flex items-center gap-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
-    <button type="button" (click)="previousYear()"
-      class="cursor-pointer rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-200 dark:hover:bg-gray-700">
-      {{ 'statistics.previousYear' | translate }}
-    </button>
-    <span class="text-lg font-medium text-gray-900 dark:text-white" aria-live="polite">{{ selectedYear() }}</span>
-    <button type="button" (click)="nextYear()"
-      class="cursor-pointer rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-200 dark:hover:bg-gray-700">
-      {{ 'statistics.nextYear' | translate }}
-    </button>
+  <div class="flex flex-col gap-3 rounded-lg bg-white p-4 shadow-sm dark:bg-gray-800">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Previous / Next year buttons -->
+      <div class="flex items-center gap-1">
+        <button type="button" (click)="previousYear()"
+          class="inline-flex cursor-pointer items-center justify-center rounded-lg p-2.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          [attr.aria-label]="'statistics.previousYear' | translate">
+          <svg class="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+
+        <button type="button" (click)="nextYear()"
+          class="inline-flex cursor-pointer items-center justify-center rounded-lg p-2.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white"
+          [attr.aria-label]="'statistics.nextYear' | translate">
+          <svg class="h-5 w-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- year selector -->
+      <div>
+        <label for="statistics-year-input" class="sr-only">{{ 'statistics.yearInputLabel' | translate }}</label>
+        <input id="statistics-year-input" type="number" [value]="selectedYear()"
+          (change)="onYearChange($event)"
+          class="block w-24 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:focus:border-blue-500 dark:focus:ring-blue-500" />
+      </div>
+
+      <!-- This year button -->
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="goToCurrentYear()"
+          class="cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+          {{ 'statistics.thisYear' | translate }}
+        </button>
+      </div>
+    </div>
   </div>
 
   @if (!hasData()) {

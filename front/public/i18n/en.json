@@ -300,6 +300,8 @@
     "heading": "Statistics",
     "previousYear": "Previous year",
     "nextYear": "Next year",
+    "yearInputLabel": "Year",
+    "thisYear": "This year",
     "empty": "No expenses recorded for this year.",
     "yearTotal": "Total expenses for the year",
     "projectedTotal": "Projected annual total",

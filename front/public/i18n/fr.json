@@ -300,6 +300,8 @@
     "heading": "Statistiques",
     "previousYear": "Année précédente",
     "nextYear": "Année suivante",
+    "yearInputLabel": "Année",
+    "thisYear": "Cette année",
     "empty": "Aucun frais enregistré pour cette année.",
     "yearTotal": "Total des frais de l'année",
     "projectedTotal": "Projection annuelle",

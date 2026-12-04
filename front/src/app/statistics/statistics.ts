@@ -196,6 +196,17 @@ export class StatisticsComponent {
     this.selectedYear.update((y) => y + 1);
   }
 
+  protected goToCurrentYear(): void {
+    this.selectedYear.set(new Date().getFullYear());
+  }
+
+  protected onYearChange(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value || this.selectedYear());
+    if (Number.isFinite(value)) {
+      this.selectedYear.set(value);
+    }
+  }
+
   protected formatCurrency(amount: number): string {
     return formatCurrency(amount);
   }
