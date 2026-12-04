@@ -71,6 +71,10 @@ export const routes: Routes = [
     component: AnnualExpenseSummaryComponent,
   },
   {
+    path: 'statistics',
+    loadComponent: () => import('./statistics/statistics').then((m) => m.StatisticsComponent),
+  },
+  {
     path: 'fiscal-rules',
     component: FiscalRuleSettingsComponent,
   },
