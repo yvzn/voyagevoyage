@@ -12,8 +12,25 @@ namespace VoyageVoyage.Server.Services;
 public class TripService(
     ApplicationDbContext db,
     ICurrentUserService currentUserService,
-    ICalendarExportService calendarExportService) : ITripService
+    ICalendarExportService calendarExportService,
+    ILogger<TripService> logger) : ITripService
 {
+    /// <summary>
+    /// Refreshes the user's ICS export. The trip change is already committed at this point,
+    /// so an export failure is logged instead of failing the request.
+    /// </summary>
+    private async Task TryRebuildCalendarAsync(string userId)
+    {
+        try
+        {
+            await calendarExportService.RebuildAsync(userId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to rebuild calendar export after trip change for user {UserId}", userId);
+        }
+    }
+
     private string GetCurrentUserId()
     {
         var user = currentUserService.GetCurrentUser()
@@ -53,7 +70,7 @@ public class TripService(
         };
         db.Trips.Add(trip);
         await db.SaveChangesAsync();
-        await calendarExportService.RebuildAsync(userId);
+        await TryRebuildCalendarAsync(userId);
         return trip;
     }
 
@@ -74,7 +91,7 @@ public class TripService(
         trip.TrainBooking = request.TrainBooking;
         trip.HotelBooking = request.HotelBooking;
         await db.SaveChangesAsync();
-        await calendarExportService.RebuildAsync(userId);
+        await TryRebuildCalendarAsync(userId);
         return trip;
     }
 
@@ -93,7 +110,7 @@ public class TripService(
         if (request.HotelBooking is not null)
             trip.HotelBooking = request.HotelBooking;
         await db.SaveChangesAsync();
-        await calendarExportService.RebuildAsync(userId);
+        await TryRebuildCalendarAsync(userId);
         return trip;
     }
 
@@ -109,7 +126,7 @@ public class TripService(
 
         db.Trips.Remove(trip);
         await db.SaveChangesAsync();
-        await calendarExportService.RebuildAsync(userId);
+        await TryRebuildCalendarAsync(userId);
         return true;
     }
 }

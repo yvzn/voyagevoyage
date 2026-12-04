@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using VoyageVoyage.Server.Authentication;
 using VoyageVoyage.Server.Data;
@@ -13,7 +14,7 @@ namespace VoyageVoyage.Server.Tests.Services;
 
 public class TripServiceTests
 {
-    private static (TripService service, ApplicationDbContext db) CreateTripService(string userId = "test-user")
+    private static (TripService service, ApplicationDbContext db) CreateTripService(string userId = "test-user", ICalendarExportService? calendarExportService = null)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             new[] { new Claim("sub", userId) }, "TestScheme"));
@@ -32,9 +33,9 @@ public class TripServiceTests
             .Options;
         var db = new ApplicationDbContext(dbOptions);
 
-        var calendarExportService = Substitute.For<ICalendarExportService>();
+        calendarExportService ??= Substitute.For<ICalendarExportService>();
         calendarExportService.RebuildAsync(userId).Returns(Task.CompletedTask);
-        var service = new TripService(db, currentUserService, calendarExportService);
+        var service = new TripService(db, currentUserService, calendarExportService, Substitute.For<ILogger<TripService>>());
         return (service, db);
     }
 
@@ -184,5 +185,26 @@ public class TripServiceTests
 
         // Assert
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenCalendarRebuildFails_StillReturnsSavedTrip()
+    {
+        // Arrange
+        var calendarExportService = Substitute.For<ICalendarExportService>();
+        calendarExportService.RebuildAsync(Arg.Any<string>()).ThrowsAsync(new InvalidOperationException("storage down"));
+        var (service, db) = CreateTripService(calendarExportService: calendarExportService);
+
+        // Act
+        var trip = await service.CreateAsync(new CreateTripRequest(
+            StartDate: new DateOnly(2026, 1, 1),
+            EndDate: new DateOnly(2026, 1, 2),
+            Destination: "Paris",
+            Status: TripStatus.Planned,
+            TrainBooking: null,
+            HotelBooking: null));
+
+        // Assert
+        Assert.NotNull(await db.Trips.FindAsync(trip.Id));
     }
 }
