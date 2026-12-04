@@ -1,9 +1,25 @@
 // Aspire TypeScript AppHost
 // For more information, see: https://aspire.dev
 
-import { createBuilder } from './.aspire/modules/aspire.mjs';
+import { createConnection } from 'node:net';
+import { createBuilder, HealthStatus } from './.aspire/modules/aspire.mjs';
 
 const builder = await createBuilder();
+
+// TCP health check: healthy once something accepts connections on host:port
+const tcpCheck = (host: string, port: number) => () =>
+    new Promise<{ status: HealthStatus; description?: string }>((resolve) => {
+        const socket = createConnection({ host, port, timeout: 1000 });
+        const done = (status: HealthStatus, description?: string) => {
+            socket.destroy();
+            resolve({ status, description });
+        };
+        socket.once('connect', () => done(HealthStatus.Healthy));
+        socket.once('timeout', () => done(HealthStatus.Unhealthy, `timeout on ${host}:${port}`));
+        socket.once('error', (e) => done(HealthStatus.Unhealthy, e.message));
+    });
+
+await builder.addHealthCheck('postgres_tcp', tcpCheck('127.0.0.1', 5432));
 
 // Add your resources here:
 // Azurite storage emulator: runs `npm run azurite` in db (npm install first)
@@ -11,12 +27,21 @@ const azurite = builder.addJavaScriptApp('azurite', '../db')
     .withNpm({ install: true, installCommand: 'install' })
     .withRunScript('azurite');
 
-await builder.addCSharpApp('server', '../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj')
+// PostgreSQL: foreground `postgres` (not daemonized) so Aspire can stop it and show its logs;
+const postgres = builder.addJavaScriptApp('postgres', '../db')
+    .withNpm({ install: false })
+    .withRunScript('postgres:run')
+    .withHealthCheck('postgres_tcp')
     .waitFor(azurite);
+
+await builder.addCSharpApp('server', '../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj')
+    .waitFor(azurite)
+    .waitFor(postgres);
 
 // Azure Functions (dotnet isolated) app, started with dotnet run, needs storage emulator
 await builder.addCSharpApp('batch', '../batch/batch.csproj')
     .waitFor(azurite)
+    .waitFor(postgres)
     .withUrl("http://localhost:7137/api/Health", { displayText: "Health" });
 
 await builder.addJavaScriptApp('front', '../front')
