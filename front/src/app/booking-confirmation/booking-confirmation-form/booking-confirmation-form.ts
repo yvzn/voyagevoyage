@@ -1,3 +1,4 @@
+import { isoToLocalDateTimeInput, localDateTimeToIso } from '../../train-booking/train-booking.utils';
 import {
   AfterViewInit,
   Component,
@@ -90,8 +91,8 @@ export class BookingConfirmationFormComponent implements AfterViewInit {
         tripEndDate: suggested[0]?.endDate ?? p.endDate ?? p.checkOutDate ?? '',
         departure: p.departure ?? '',
         arrival: p.arrival ?? '',
-        departureDateTime: p.departureDateTime?.slice(0, 16) ?? '',
-        returnDateTime: p.returnDateTime?.slice(0, 16) ?? '',
+        departureDateTime: isoToLocalDateTimeInput(p.departureDateTime),
+        returnDateTime: isoToLocalDateTimeInput(p.returnDateTime),
         hotelName: p.hotelName ?? '',
         hotelAddress: p.hotelAddress ?? '',
         bookingDate: p.checkInDate ?? p.startDate ?? '',
@@ -145,7 +146,7 @@ export class BookingConfirmationFormComponent implements AfterViewInit {
     const tripIdOrNull = v.tripId || null;
 
     const trainBooking = type === 'train' && (v.departure?.trim() || v.arrival?.trim())
-      ? { departure: v.departure?.trim() ?? '', arrival: v.arrival?.trim() ?? '', departureDateTime: v.departureDateTime || null, returnDateTime: v.returnDateTime || null }
+      ? { departure: v.departure?.trim() ?? '', arrival: v.arrival?.trim() ?? '', departureDateTime: localDateTimeToIso(v.departureDateTime), returnDateTime: localDateTimeToIso(v.returnDateTime) }
       : null;
 
     const hotelBooking = type === 'hotel' && (v.hotelName?.trim() || v.hotelAddress?.trim())

@@ -16,6 +16,7 @@ import { Store } from '@ngrx/store';
 import { Trip, TrainBooking } from '../../trip/trip.model';
 import { TripActions } from '../../trip/store/trip.actions';
 import { selectTripsUpdateStatus } from '../../trip/store/trip.selectors';
+import { isoToLocalDateTimeInput, localDateTimeToIso } from '../train-booking.utils';
 import { LocaleService } from '../../locale.service';
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
@@ -58,8 +59,8 @@ export class TrainBookingFormComponent implements AfterViewInit {
       this.form.reset({
         trainDeparture: t?.trainBooking?.departure ?? '',
         trainArrival: t?.trainBooking?.arrival ?? '',
-        trainDepartureDateTime: t?.trainBooking?.departureDateTime ?? '',
-        trainReturnDateTime: t?.trainBooking?.returnDateTime ?? '',
+        trainDepartureDateTime: isoToLocalDateTimeInput(t?.trainBooking?.departureDateTime),
+        trainReturnDateTime: isoToLocalDateTimeInput(t?.trainBooking?.returnDateTime),
       });
     });
 
@@ -97,8 +98,8 @@ export class TrainBookingFormComponent implements AfterViewInit {
         ? {
             departure: trainDeparture?.trim() ?? '',
             arrival: trainArrival?.trim() ?? '',
-            departureDateTime: trainDepartureDateTime?.trim() || null,
-            returnDateTime: trainReturnDateTime?.trim() || null,
+            departureDateTime: localDateTimeToIso(trainDepartureDateTime),
+            returnDateTime: localDateTimeToIso(trainReturnDateTime),
           }
         : null;
 
