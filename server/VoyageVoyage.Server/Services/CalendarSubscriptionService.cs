@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using Microsoft.EntityFrameworkCore;
 using VoyageVoyage.Server.Authentication;
 using VoyageVoyage.Server.Data;
 using VoyageVoyage.Server.Models;
@@ -10,45 +9,57 @@ public class CalendarSubscriptionService(
     ApplicationDbContext db,
     ICurrentUserService currentUserService,
     ICalendarExportService calendarExportService,
+    ICalendarUpdateLock updateLock,
     IConfiguration configuration) : ICalendarSubscriptionService
 {
     public async Task<CalendarSubscriptionResponse> GetOrCreateAsync()
     {
         var userId = GetCurrentUserId();
-        var subscription = await db.CalendarSubscriptions.FindAsync(userId);
-        if (subscription is null)
+        return await updateLock.ExecuteAsync(userId, async () =>
         {
-            subscription = new CalendarSubscription
+            var subscription = await db.CalendarSubscriptions.FindAsync(userId);
+            if (subscription is null)
             {
-                UserId = userId,
-                Token = CreateToken(),
-                CreatedAt = DateTimeOffset.UtcNow,
-            };
-            db.CalendarSubscriptions.Add(subscription);
-            await db.SaveChangesAsync();
+                subscription = new CalendarSubscription
+                {
+                    UserId = userId,
+                    Token = CreateToken(),
+                    CreatedAt = DateTimeOffset.UtcNow,
+                };
+                var response = ToResponse(subscription);
+                db.CalendarSubscriptions.Add(subscription);
+                await db.SaveChangesAsync();
 
-            // Trip changes keep the export up to date afterwards: only build it on first subscription.
-            await calendarExportService.RebuildAsync(userId);
-        }
+                await calendarExportService.RebuildAsync(userId);
+                return response;
+            }
 
-        return ToResponse(subscription);
+            return ToResponse(subscription);
+        });
     }
 
     public async Task<CalendarSubscriptionResponse> RegenerateAsync()
     {
         var userId = GetCurrentUserId();
-        var subscription = await db.CalendarSubscriptions.FindAsync(userId);
-        if (subscription is null)
+        return await updateLock.ExecuteAsync(userId, async () =>
         {
-            subscription = new CalendarSubscription { UserId = userId };
-            db.CalendarSubscriptions.Add(subscription);
-        }
+            var subscription = await db.CalendarSubscriptions.FindAsync(userId);
+            var oldToken = subscription?.Token;
+            if (subscription is null)
+            {
+                subscription = new CalendarSubscription { UserId = userId };
+                db.CalendarSubscriptions.Add(subscription);
+            }
 
-        subscription.Token = CreateToken();
-        subscription.CreatedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync();
-        await calendarExportService.RebuildAsync(userId);
-        return ToResponse(subscription);
+            subscription.Token = CreateToken();
+            subscription.CreatedAt = DateTimeOffset.UtcNow;
+            var response = ToResponse(subscription);
+            await db.SaveChangesAsync();
+            await calendarExportService.RebuildAsync(userId);
+            if (oldToken is not null)
+                await calendarExportService.DeleteAsync(oldToken);
+            return response;
+        });
     }
 
     private CalendarSubscriptionResponse ToResponse(CalendarSubscription subscription)

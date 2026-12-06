@@ -111,6 +111,24 @@ cp batch/local.settings.json.example batch/local.settings.json
 cp sync/local.settings.json.example sync/local.settings.json
 ```
 
+The sync function needs Azure Storage but no PostgreSQL connection. The server still
+uses PostgreSQL to manage subscription tokens and calendar exports.
+
+**Calendar feed deployment:** Existing subscription URLs use the same tokens, but
+their blobs must be moved manually from the SHA-256 hash of the user ID to the
+SHA-256 hash of the token (lowercase hexadecimal, UTF-8 input, with `.ics` appended)
+in the private `calendars` container. Pause calendar writes and token regeneration
+while migrating and deploying the server and sync function together; otherwise old
+and new deployments use incompatible blob names. Remove old user-keyed blobs once
+the migration is complete. Treat tokens as secrets during the migration.
+Calendar writes and token regeneration are serialized per user through PostgreSQL.
+Storage and database operations cannot commit atomically: after a failed or
+interrupted regeneration, retry regeneration if the existing feed is unavailable.
+Calendar clients may retain previously downloaded data in their caches.
+
+The PostgreSQL calendar-lock integration test is opt-in. Set `CALENDAR_TEST_POSTGRES`
+to a test PostgreSQL connection string before running `dotnet test` in `server/`.
+
 **Batch (Azure Functions)**
 
 Ensure the Azure Storage emulator and the PostgreSQL database are running before starting the server, as it depends on them for data storage.

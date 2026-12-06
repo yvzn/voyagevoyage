@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VoyageVoyage.Server\VoyageVoyage.Server.csproj" />
+    <ProjectReference Include="..\..\sync\sync.csproj" />
   </ItemGroup>
 
 </Project>

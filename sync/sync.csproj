@@ -16,10 +16,9 @@
     <PackageReference Include="Microsoft.Azure.Functions.Worker.ApplicationInsights" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj" />
+    <Compile Include="../server/VoyageVoyage.Server/Services/CalendarBlobName.cs" Link="CalendarBlobName.cs" />
   </ItemGroup>
 </Project>

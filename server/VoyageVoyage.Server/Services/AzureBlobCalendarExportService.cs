@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
@@ -14,37 +13,48 @@ namespace VoyageVoyage.Server.Services;
 
 public class AzureBlobCalendarExportService(
     ApplicationDbContext db,
-    BlobServiceClient blobServiceClient) : ICalendarExportService
+    BlobServiceClient blobServiceClient,
+    ICalendarUpdateLock updateLock) : ICalendarExportService
 {
-    public const string ContainerName = "calendars";
-
     public async Task RebuildAsync(string userId)
     {
-        var trips = await db.Trips
-            .AsNoTracking()
-            .Where(trip => trip.UserId == userId)
-            .OrderBy(trip => trip.StartDate)
-            .ThenBy(trip => trip.Id)
-            .ToListAsync();
+        await updateLock.ExecuteAsync(userId, async () =>
+        {
+            var subscription = await db.CalendarSubscriptions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.UserId == userId);
+            if (subscription is null)
+                return false;
 
-        var content = SerializeCalendar(trips);
-        var container = blobServiceClient.GetBlobContainerClient(ContainerName);
-        await container.CreateIfNotExistsAsync(PublicAccessType.None);
-        var blob = container.GetBlobClient(GetBlobName(userId));
-        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
-        await blob.UploadAsync(
-            stream,
-            new BlobHttpHeaders
-            {
-                ContentType = "text/calendar; charset=utf-8",
-                CacheControl = "private, max-age=3600",
-            });
+            var trips = await db.Trips
+                .AsNoTracking()
+                .Where(trip => trip.UserId == userId)
+                .OrderBy(trip => trip.StartDate)
+                .ThenBy(trip => trip.Id)
+                .ToListAsync();
+
+            var content = SerializeCalendar(trips);
+            var container = blobServiceClient.GetBlobContainerClient(CalendarBlobName.ContainerName);
+            await container.CreateIfNotExistsAsync(PublicAccessType.None);
+            var blob = container.GetBlobClient(CalendarBlobName.FromToken(subscription.Token));
+            await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(content));
+            await blob.UploadAsync(
+                stream,
+                new BlobHttpHeaders
+                {
+                    ContentType = "text/calendar; charset=utf-8",
+                    CacheControl = "private, max-age=3600",
+                });
+            return true;
+        });
     }
 
-    public string GetBlobName(string userId)
+    public async Task DeleteAsync(string token)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(userId));
-        return $"{Convert.ToHexString(hash).ToLowerInvariant()}.ics";
+        var blob = blobServiceClient
+            .GetBlobContainerClient(CalendarBlobName.ContainerName)
+            .GetBlobClient(CalendarBlobName.FromToken(token));
+        await blob.DeleteIfExistsAsync();
     }
 
     public static string SerializeCalendar(IEnumerable<Trip> trips)

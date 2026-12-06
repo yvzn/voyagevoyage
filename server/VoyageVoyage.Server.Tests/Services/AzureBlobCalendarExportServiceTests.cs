@@ -1,3 +1,7 @@
+using Azure.Storage.Blobs;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using VoyageVoyage.Server.Data;
 using VoyageVoyage.Server.Models;
 using VoyageVoyage.Server.Services;
 using Xunit;
@@ -6,6 +10,56 @@ namespace VoyageVoyage.Server.Tests.Services;
 
 public class AzureBlobCalendarExportServiceTests
 {
+    [Fact]
+    public async Task RebuildAsync_UsesSubscriptionTokenForBlobName()
+    {
+        await using var db = CreateDb();
+        db.CalendarSubscriptions.Add(new CalendarSubscription { UserId = "user-1", Token = "token-1" });
+        await db.SaveChangesAsync();
+        var storage = Substitute.For<BlobServiceClient>();
+        var container = Substitute.For<BlobContainerClient>();
+        var blob = Substitute.For<BlobClient>();
+        storage.GetBlobContainerClient("calendars").Returns(container);
+        container.GetBlobClient(Arg.Any<string>()).Returns(blob);
+        var service = new AzureBlobCalendarExportService(db, storage, new PassThroughCalendarUpdateLock());
+
+        await service.RebuildAsync("user-1");
+
+        container.Received(1).GetBlobClient("3f08aace122ee2368432c1ca23a049bc640bafbf00fdf33a52429f38ba12dbf9.ics");
+        await blob.Received(1).UploadAsync(
+            Arg.Any<Stream>(), Arg.Any<Azure.Storage.Blobs.Models.BlobHttpHeaders>(),
+            cancellationToken: Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RebuildAsync_WithoutSubscriptionDoesNotWriteBlob()
+    {
+        await using var db = CreateDb();
+        var storage = Substitute.For<BlobServiceClient>();
+        var service = new AzureBlobCalendarExportService(db, storage, new PassThroughCalendarUpdateLock());
+
+        await service.RebuildAsync("user-1");
+
+        storage.DidNotReceive().GetBlobContainerClient(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeletesTokenKeyedBlob()
+    {
+        await using var db = CreateDb();
+        var storage = Substitute.For<BlobServiceClient>();
+        var container = Substitute.For<BlobContainerClient>();
+        var blob = Substitute.For<BlobClient>();
+        storage.GetBlobContainerClient("calendars").Returns(container);
+        container.GetBlobClient(Arg.Any<string>()).Returns(blob);
+        var service = new AzureBlobCalendarExportService(db, storage, new PassThroughCalendarUpdateLock());
+
+        await service.DeleteAsync("token-1");
+
+        container.Received(1).GetBlobClient("3f08aace122ee2368432c1ca23a049bc640bafbf00fdf33a52429f38ba12dbf9.ics");
+        await blob.Received(1).DeleteIfExistsAsync();
+    }
+
     [Fact]
     public void SerializeCalendar_ExportsTripTrainAndHotelEvents()
     {
@@ -65,5 +119,15 @@ public class AzureBlobCalendarExportServiceTests
     private static int CountOccurrences(string value, string search)
     {
         return value.Split(search, StringSplitOptions.None).Length - 1;
+    }
+
+    private static ApplicationDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options);
+
+    private sealed class PassThroughCalendarUpdateLock : ICalendarUpdateLock
+    {
+        public Task<T> ExecuteAsync<T>(string userId, Func<Task<T>> action) => action();
     }
 }
