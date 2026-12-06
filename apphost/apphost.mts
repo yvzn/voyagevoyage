@@ -53,9 +53,9 @@ if (infrastructure === 'docker') {
         'azurite', '--location', '/data', '--skipApiVersionCheck',
         '--blobHost', '0.0.0.0', '--queueHost', '0.0.0.0', '--tableHost', '0.0.0.0',
     ]);
-    await azurite.withEndpoint(10000, 10000, 'tcp', 'blob', undefined, false)
-        .withEndpoint(10001, 10001, 'tcp', 'queue', undefined, false)
-        .withEndpoint(10002, 10002, 'tcp', 'table', undefined, false);
+    await azurite.withEndpoint({ port: 10000, targetPort: 10000, scheme: 'tcp', name: 'blob', isProxied: false })
+        .withEndpoint({ port: 10001, targetPort: 10001, scheme: 'tcp', name: 'queue', isProxied: false })
+        .withEndpoint({ port: 10002, targetPort: 10002, scheme: 'tcp', name: 'table', isProxied: false });
     await azurite.withHealthCheck('azurite_blob_tcp')
         .withHealthCheck('azurite_queue_tcp')
         .withHealthCheck('azurite_table_tcp');
@@ -71,7 +71,7 @@ if (infrastructure === 'docker') {
         .withEnvironment('POSTGRES_PASSWORD', 'changeme')
         .withEnvironment('POSTGRES_DB', 'postgres')
         .withEnvironment('POSTGRES_INITDB_ARGS', '--locale=en_US.UTF-8 --encoding=UTF8');
-    await postgres.withEndpoint(5432, 5432, 'tcp', 'postgres', undefined, false);
+    await postgres.withEndpoint({ port: 5432, targetPort: 5432, scheme: 'tcp', name: 'postgres', isProxied: false });
     await postgres.withHealthCheck('postgres_tcp');
     await postgres.waitFor(azurite);
 } else {
