@@ -9,7 +9,7 @@ using NSubstitute.ExceptionExtensions;
 using VoyageVoyage.Sync;
 using Xunit;
 
-namespace VoyageVoyage.Server.Tests.Services;
+namespace VoyageVoyage.Sync.Tests;
 
 public class IcsFunctionTests
 {

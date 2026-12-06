@@ -100,8 +100,8 @@ await builder.addDotnetProject('batch', '../batch/batch.csproj')
     .withUrl("http://localhost:7137/api/Health", { displayText: "Health" });
 
 // Calendar sync function app (ICS endpoint), default Functions port 7071.
-// Needs sync/local.settings.json (copy sync/local.settings.json.example).
-await builder.addDotnetProject('sync', '../sync/sync.csproj')
+// Needs sync/src/local.settings.json (copy sync/src/local.settings.json.example).
+await builder.addDotnetProject('sync', '../sync/src/sync.csproj')
     .waitFor(azurite);
 
 await builder.addJavaScriptApp('front', '../front')

@@ -19,6 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../server/VoyageVoyage.Server/Services/CalendarBlobName.cs" Link="CalendarBlobName.cs" />
+    <Compile Include="../../server/VoyageVoyage.Server/Services/CalendarBlobName.cs" Link="CalendarBlobName.cs" />
   </ItemGroup>
 </Project>
