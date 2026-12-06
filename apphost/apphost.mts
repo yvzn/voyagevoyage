@@ -2,9 +2,15 @@
 // For more information, see: https://aspire.dev
 
 import { createConnection } from 'node:net';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createBuilder, HealthStatus } from './.aspire/modules/aspire.mjs';
 
 const builder = await createBuilder();
+const infrastructure = process.env.VOYAGEVOYAGE_INFRA ?? 'local';
+if (infrastructure !== 'local' && infrastructure !== 'docker') {
+    throw new Error('VOYAGEVOYAGE_INFRA must be "local" or "docker".');
+}
 
 // TCP health check: healthy once something accepts connections on host:port
 const tcpCheck = (host: string, port: number) => () =>
@@ -21,18 +27,64 @@ const tcpCheck = (host: string, port: number) => () =>
 
 await builder.addHealthCheck('postgres_tcp', tcpCheck('127.0.0.1', 5432));
 
-// Add your resources here:
-// Azurite storage emulator: runs `npm run azurite` in db (npm install first)
-const azurite = builder.addJavaScriptApp('azurite', '../db')
-    .withNpm({ install: true, installCommand: 'install' })
-    .withRunScript('azurite');
+let azurite;
+let postgres;
 
-// PostgreSQL: foreground `postgres` (not daemonized) so Aspire can stop it and show its logs;
-const postgres = builder.addJavaScriptApp('postgres', '../db')
-    .withNpm({ install: false })
-    .withRunScript('postgres:run')
-    .withHealthCheck('postgres_tcp')
-    .waitFor(azurite);
+if (infrastructure === 'docker') {
+    const uid = process.getuid?.();
+    const gid = process.getgid?.();
+    if (uid === 0) {
+        throw new Error('Run the AppHost as a non-root user so both modes can access the shared data.');
+    }
+
+    const postgresData = fileURLToPath(new URL('../db/storage/pgdata', import.meta.url));
+    const azuriteData = fileURLToPath(new URL('../db/storage/data', import.meta.url));
+    mkdirSync(postgresData, { recursive: true });
+    mkdirSync(azuriteData, { recursive: true });
+
+    await builder.addHealthCheck('azurite_blob_tcp', tcpCheck('127.0.0.1', 10000));
+    await builder.addHealthCheck('azurite_queue_tcp', tcpCheck('127.0.0.1', 10001));
+    await builder.addHealthCheck('azurite_table_tcp', tcpCheck('127.0.0.1', 10002));
+
+    azurite = builder.addContainer('azurite', 'mcr.microsoft.com/azure-storage/azurite')
+        .withImageTag('3.35.0')
+        .withBindMount(azuriteData, '/data');
+    await azurite.withArgs([
+        'azurite', '--location', '/data', '--skipApiVersionCheck',
+        '--blobHost', '0.0.0.0', '--queueHost', '0.0.0.0', '--tableHost', '0.0.0.0',
+    ]);
+    await azurite.withEndpoint(10000, 10000, 'tcp', 'blob', undefined, false)
+        .withEndpoint(10001, 10001, 'tcp', 'queue', undefined, false)
+        .withEndpoint(10002, 10002, 'tcp', 'table', undefined, false);
+    await azurite.withHealthCheck('azurite_blob_tcp')
+        .withHealthCheck('azurite_queue_tcp')
+        .withHealthCheck('azurite_table_tcp');
+
+    postgres = builder.addContainer('postgres', 'postgres')
+        .withImageTag('17-bookworm')
+        .withBindMount(postgresData, '/var/lib/postgresql/data');
+    if (uid !== undefined && gid !== undefined) {
+        await postgres.withContainerRuntimeArgs(['--user', `${uid}:${gid}`]);
+        await azurite.withContainerRuntimeArgs(['--user', `${uid}:${gid}`]);
+    }
+    await postgres.withEnvironment('POSTGRES_USER', 'postgres')
+        .withEnvironment('POSTGRES_PASSWORD', 'changeme')
+        .withEnvironment('POSTGRES_DB', 'postgres')
+        .withEnvironment('POSTGRES_INITDB_ARGS', '--locale=en_US.UTF-8 --encoding=UTF8');
+    await postgres.withEndpoint(5432, 5432, 'tcp', 'postgres', undefined, false);
+    await postgres.withHealthCheck('postgres_tcp');
+    await postgres.waitFor(azurite);
+} else {
+    azurite = builder.addJavaScriptApp('azurite', '../db')
+        .withNpm({ install: true, installCommand: 'install' })
+        .withRunScript('azurite');
+
+    postgres = builder.addJavaScriptApp('postgres', '../db')
+        .withNpm({ install: false })
+        .withRunScript('postgres:run')
+        .withHealthCheck('postgres_tcp')
+        .waitFor(azurite);
+}
 
 const server = builder.addCSharpApp('server', '../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj')
     .waitFor(azurite)

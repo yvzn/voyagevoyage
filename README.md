@@ -26,9 +26,57 @@ db/         Scripts and data for local database emulator / storage emulator
 
 - [Node.js](https://nodejs.org/) 24 or later
 - [.NET SDK](https://dotnet.microsoft.com/download) 10 or later
-- A development PostgreSQL database
+- A development PostgreSQL database (locally installed or provided by Docker via Aspire)
 - Azure Functions Core Tools (for running `batch/` and `sync/` locally)
-- Azure Storage emulator running locally (e.g. Azurite) configured with `UseDevelopmentStorage=true`
+- Azure Storage emulator (locally installed or provided by Docker via Aspire) configured with `UseDevelopmentStorage=true`
+
+### Aspire AppHost
+
+Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/), prepare the
+Functions local settings below, and run from `apphost/`:
+
+```bash
+cd apphost
+aspire run
+```
+
+By default, Aspire runs the locally installed PostgreSQL and the npm-based Azurite
+emulator from `db/`. PostgreSQL commands (`pg_ctl` and `postgres`) must be on
+`PATH`; the PostgreSQL data directory is initialized on first run.
+
+Alternatively, start Docker and opt in to Aspire-managed containers:
+
+```bash
+cd apphost
+VOYAGEVOYAGE_INFRA=docker aspire run
+```
+
+In PowerShell, set `$env:VOYAGEVOYAGE_INFRA = "docker"` before running `aspire run`;
+remove it or set it to `local` to return to the default. Both modes use ports 5432
+and 10000–10002, so stop any existing PostgreSQL or Azurite services using those
+ports first. Docker mode uses the development settings from the example files
+(`postgres` / `changeme`, database `postgres`, and `UseDevelopmentStorage=true`).
+If your local settings differ, adjust them for Docker mode. These are development-only
+credentials; do not expose the container ports to untrusted networks.
+
+Both AppHost modes use `db/storage/pgdata` and `db/storage/data`. Stop one mode
+before starting the other; never access the same data directory
+from two running instances. Docker mode requires a non-root AppHost user on Unix and
+runs the containers with that user's UID and GID to preserve file ownership. Existing
+directories must be writable by that user.
+
+The Docker PostgreSQL image uses version 17 and glibc. A local PostgreSQL installation
+must use the same major version, a compatible locale (`en_US.UTF-8` for a newly
+initialized directory), and compatible platform libraries to share its data directory.
+Different OS or libc versions can change collation behavior; back up the database
+before switching and follow PostgreSQL's collation-version guidance if it reports a
+mismatch. Docker environment variables only initialize an empty PostgreSQL directory;
+existing users and passwords are not changed. The previous AppHost Docker named volumes
+are not migrated automatically.
+
+The separate Docker Compose setup also mounts these paths, but uses an Alpine
+PostgreSQL image and different container user handling; it is not guaranteed to be
+compatible with the shared AppHost data.
 
 ## Build & run
 
