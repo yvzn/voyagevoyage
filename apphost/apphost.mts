@@ -61,7 +61,7 @@ if (infrastructure === 'docker') {
         .withHealthCheck('azurite_table_tcp');
 
     postgres = builder.addContainer('postgres', 'postgres')
-        .withImageTag('17-bookworm')
+        .withImageTag('17-alpine')
         .withBindMount(postgresData, '/var/lib/postgresql/data');
     if (uid !== undefined && gid !== undefined) {
         await postgres.withContainerRuntimeArgs(['--user', `${uid}:${gid}`]);
@@ -86,14 +86,14 @@ if (infrastructure === 'docker') {
         .waitFor(azurite);
 }
 
-const server = builder.addCSharpApp('server', '../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj')
+const server = builder.addDotnetProject('server', '../server/VoyageVoyage.Server/VoyageVoyage.Server.csproj')
     .waitFor(azurite)
     .waitFor(postgres);
 
 // Azure Functions (dotnet isolated) app, started with dotnet run, needs storage emulator.
 // batch references the server project: wait for server so both don't build
 // VoyageVoyage.Server.dll at the same time (file lock errors)
-await builder.addCSharpApp('batch', '../batch/batch.csproj')
+await builder.addDotnetProject('batch', '../batch/batch.csproj')
     .waitFor(azurite)
     .waitFor(postgres)
     .waitFor(server)
@@ -102,7 +102,7 @@ await builder.addCSharpApp('batch', '../batch/batch.csproj')
 // Calendar sync function app (ICS endpoint), default Functions port 7071.
 // Needs sync/local.settings.json (copy sync/local.settings.json.example).
 // Also references the server project: wait for server to avoid build file locks
-await builder.addCSharpApp('sync', '../sync/sync.csproj')
+await builder.addDotnetProject('sync', '../sync/sync.csproj')
     .waitFor(azurite)
     .waitFor(postgres)
     .waitFor(server);
