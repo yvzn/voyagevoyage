@@ -407,7 +407,7 @@ This applies to all `DbSet<T>` queries in services. Use `FirstOrDefaultAsync`, `
 
 #### Local development
 
-Use a local PostgreSQL instance for development. The default connection string is configured in `appsettings.Development.json`.
+Use PostgreSQL for development, either installed locally or in an Aspire-managed Docker container. The default connection string is configured in `appsettings.Development.json`. See the README for AppHost mode selection and shared data compatibility requirements.
 
 For production, set the `ConnectionStrings__PostgresDb` environment variable (or equivalent App Service configuration) to the actual PostgreSQL connection string.
 
