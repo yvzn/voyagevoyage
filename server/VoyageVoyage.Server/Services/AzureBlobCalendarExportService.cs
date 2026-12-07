@@ -170,7 +170,8 @@ public class AzureBlobCalendarExportService(
             Uid = uid,
             Summary = summary,
             Description = $"Status: {description}",
-            Location = location,
+            // Omit LOCATION entirely when empty instead of emitting a blank property.
+            Location = string.IsNullOrWhiteSpace(location) ? null : location,
             DtStart = start,
             DtEnd = end,
             Transparency = "TRANSPARENT",
