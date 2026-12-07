@@ -150,7 +150,7 @@ public class AzureBlobCalendarExportService(
     {
         return CreateEvent(
             $"hotel-{trip.Id}-{date:yyyyMMdd}",
-            $"Hotel {trip.HotelBooking!.HotelName}",
+            trip.HotelBooking!.HotelName,
             trip.Status.ToString(),
             trip.HotelBooking.HotelAddress,
             new CalDateTime(date.Year, date.Month, date.Day, 19, 0, 0),
@@ -170,7 +170,8 @@ public class AzureBlobCalendarExportService(
             Uid = uid,
             Summary = summary,
             Description = $"Status: {description}",
-            Location = location,
+            // Omit LOCATION entirely when empty instead of emitting a blank property.
+            Location = string.IsNullOrWhiteSpace(location) ? null : location,
             DtStart = start,
             DtEnd = end,
             Transparency = "TRANSPARENT",

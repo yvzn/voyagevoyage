@@ -102,8 +102,34 @@ public class AzureBlobCalendarExportServiceTests
         Assert.Contains("UID:hotel-123-20260406", calendar);
         Assert.Contains("UID:hotel-123-20260408", calendar);
         Assert.DoesNotContain("UID:hotel-123-20260409", calendar);
-        Assert.Contains("SUMMARY:Hotel Hotel Central", calendar);
+        Assert.Contains("SUMMARY:Hotel Central", calendar);
         Assert.Equal(6, CountOccurrences(calendar, "TRANSP:TRANSPARENT"));
+    }
+
+    [Fact]
+    public void SerializeCalendar_WithEmptyHotelAddress_OmitsLocationProperty()
+    {
+        var trip = new Trip
+        {
+            Id = "456",
+            StartDate = new DateOnly(2026, 4, 6),
+            EndDate = new DateOnly(2026, 4, 7),
+            Destination = "Lyon",
+            Status = TripStatus.Confirmed,
+            HotelBooking = new HotelBooking
+            {
+                BookingDate = new DateOnly(2026, 4, 6),
+                HotelName = "Hotel Central",
+                HotelAddress = "",
+            },
+        };
+
+        var calendar = AzureBlobCalendarExportService.SerializeCalendar([trip]);
+
+        var lines = calendar.Split(["\r\n", "\n"], StringSplitOptions.None);
+        Assert.DoesNotContain(lines, line => line.StartsWith("LOCATION:") && line.Trim() == "LOCATION:");
+        Assert.Contains("UID:hotel-456-20260406", calendar);
+        Assert.Equal(1, CountOccurrences(calendar, "LOCATION:Lyon"));
     }
 
     [Fact]
