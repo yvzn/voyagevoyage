@@ -24,16 +24,19 @@ pool:
 jobs:
 - job: CI
   steps:
+  - task: UseDotNet@2
+    displayName: Use .NET SDK 10.x
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
   - task: DotNetCoreCLI@2
     inputs:
       command: 'build'
       projects: 'sync/src/sync.csproj'
       arguments: '--configuration Release -r $(buildPlatform) --no-self-contained'
-  - task: DotNetCoreCLI@2
-    inputs:
-      command: 'test'
-      projects: 'sync/test/sync.Tests.csproj'
-      arguments: '--configuration Release'
+  # Publish must run before test: the test project restores sync.csproj without
+  # a runtime identifier, which overwrites obj/project.assets.json and drops the
+  # linux-x64 target that `publish --no-build` needs (NETSDK1047).
   - task: DotNetCoreCLI@2
     inputs:
       command: 'publish'
@@ -41,6 +44,11 @@ jobs:
       projects: 'sync/src/sync.csproj'
       nobuild: true
       arguments: '--configuration Release -r $(buildPlatform) --no-self-contained --no-build'
+  - task: DotNetCoreCLI@2
+    inputs:
+      command: 'test'
+      projects: 'sync/test/sync.Tests.csproj'
+      arguments: '--configuration Release'
   - task: PublishPipelineArtifact@1
     inputs:
       targetPath: 'sync/src/bin/Release/net10.0/$(buildPlatform)/publish.zip'
