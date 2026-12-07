@@ -17,6 +17,7 @@ trigger:
     - sync
     - server/VoyageVoyage.Server
     - Directory.Packages.props
+    - azure-pipelines-sync.yml
 
 pool:
   vmImage: ubuntu-latest
