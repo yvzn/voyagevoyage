@@ -27,7 +27,7 @@ db/         Scripts and data for local database emulator / storage emulator
 - [Node.js](https://nodejs.org/) 24 or later
 - [.NET SDK](https://dotnet.microsoft.com/download) 10 or later
 - A development PostgreSQL database (locally installed or provided by Docker via Aspire)
-- Azure Functions Core Tools (for running `batch/` and `sync/` locally)
+- Azure Functions Core Tools (for running `batch/` and `sync/src/` locally)
 - Azure Storage emulator (locally installed or provided by Docker via Aspire) configured with `UseDevelopmentStorage=true`
 
 ### Aspire AppHost
@@ -100,7 +100,7 @@ dotnet build -c Release
 dotnet run
 ```
 
-**Azure Functions local settings (`batch/` and `sync/`)**
+**Azure Functions local settings (`batch/` and `sync/src/`)**
 
 Both function apps need a git-ignored `local.settings.json` to start locally (otherwise the
 Functions host fails with "Worker runtime cannot be 'None'", including under the Aspire apphost).
@@ -108,8 +108,29 @@ Copy the example next to each project and adjust it if needed:
 
 ```bash
 cp batch/local.settings.json.example batch/local.settings.json
-cp sync/local.settings.json.example sync/local.settings.json
+cp sync/src/local.settings.json.example sync/src/local.settings.json
 ```
+
+The sync function needs Azure Storage but no PostgreSQL connection. The server still
+uses PostgreSQL to manage subscription tokens and calendar exports.
+
+Build and test the sync solution with `dotnet build sync/sync.slnx` and
+`dotnet test sync/sync.slnx`. Run the function locally with `func start` from `sync/src/`.
+
+**Calendar feed deployment:** Existing subscription URLs use the same tokens, but
+their blobs must be moved manually from the SHA-256 hash of the user ID to the
+SHA-256 hash of the token (lowercase hexadecimal, UTF-8 input, with `.ics` appended)
+in the private `calendars` container. Pause calendar writes and token regeneration
+while migrating and deploying the server and sync function together; otherwise old
+and new deployments use incompatible blob names. Remove old user-keyed blobs once
+the migration is complete. Treat tokens as secrets during the migration.
+Calendar writes and token regeneration are serialized per user through PostgreSQL.
+Storage and database operations cannot commit atomically: after a failed or
+interrupted regeneration, retry regeneration if the existing feed is unavailable.
+Calendar clients may retain previously downloaded data in their caches.
+
+The PostgreSQL calendar-lock integration test is opt-in. Set `CALENDAR_TEST_POSTGRES`
+to a test PostgreSQL connection string before running `dotnet test` in `server/`.
 
 **Batch (Azure Functions)**
 

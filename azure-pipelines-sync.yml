@@ -27,18 +27,23 @@ jobs:
   - task: DotNetCoreCLI@2
     inputs:
       command: 'build'
-      projects: 'sync/*.csproj'
+      projects: 'sync/src/sync.csproj'
       arguments: '--configuration Release -r $(buildPlatform) --no-self-contained'
+  - task: DotNetCoreCLI@2
+    inputs:
+      command: 'test'
+      projects: 'sync/test/sync.Tests.csproj'
+      arguments: '--configuration Release'
   - task: DotNetCoreCLI@2
     inputs:
       command: 'publish'
       publishWebProjects: false
-      projects: 'sync/*.csproj'
+      projects: 'sync/src/sync.csproj'
       nobuild: true
       arguments: '--configuration Release -r $(buildPlatform) --no-self-contained --no-build'
   - task: PublishPipelineArtifact@1
     inputs:
-      targetPath: 'sync/bin/Release/net10.0/$(buildPlatform)/publish.zip'
+      targetPath: 'sync/src/bin/Release/net10.0/$(buildPlatform)/publish.zip'
       publishLocation: 'pipeline'
       artifact: 'sync'
 

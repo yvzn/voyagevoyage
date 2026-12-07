@@ -84,6 +84,7 @@ Build the core data layer and a usable trip calendar.
   - visual overlays for public holidays, school holidays, personal leave, and no-travel days
   - trip statuses: Planned, Confirmed, Cancelled
   - ICS export for external calendar sync
+  - private subscription URL, with regeneration to revoke the previous URL
 
 ### UX expectations
 - Calendar readability is critical: status and day type must be instantly recognizable.
