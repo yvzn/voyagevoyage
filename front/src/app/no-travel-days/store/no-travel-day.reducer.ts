@@ -1,6 +1,8 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { NoTravelDay } from '../no-travel-day.model';
 import { NoTravelDayActions } from './no-travel-day.actions';
+import { DashboardActions } from '../../dashboard/store/dashboard.actions';
+import { statusOnDashboardLoad } from '../../dashboard/store/dashboard.utils';
 
 export type NoTravelDayApiStatus = 'idle' | 'loading' | 'success' | 'failure';
 
@@ -29,6 +31,16 @@ export const noTravelDayFeature = createFeature({
     on(NoTravelDayActions.loadNoTravelDays, (state) => ({ ...state, loadStatus: 'loading' as const, error: null })),
     on(NoTravelDayActions.loadNoTravelDaysSuccess, (state, { days }) => ({ ...state, days, loadStatus: 'success' as const })),
     on(NoTravelDayActions.loadNoTravelDaysFailure, (state, { error }) => ({ ...state, loadStatus: 'failure' as const, error })),
+    on(DashboardActions.loadDashboardState, (state) => ({
+      ...state,
+      loadStatus: statusOnDashboardLoad(state.loadStatus) as NoTravelDayApiStatus,
+    })),
+    on(DashboardActions.loadDashboardStateSuccess, (state, { state: dashboard }) =>
+      dashboard.noTravelDays.status === 'ok' && dashboard.noTravelDays.data
+        ? { ...state, days: dashboard.noTravelDays.data, loadStatus: 'success' as const }
+        : { ...state, loadStatus: 'failure' as const, error: 'Failed to load no-travel days' },
+    ),
+    on(DashboardActions.loadDashboardStateFailure, (state, { error }) => ({ ...state, loadStatus: 'failure' as const, error })),
     on(NoTravelDayActions.createNoTravelDay, (state) => ({ ...state, createStatus: 'loading' as const, error: null })),
     on(NoTravelDayActions.createNoTravelDaySuccess, (state, { day }) => ({
       ...state, days: [...state.days, day].sort((a, b) => a.startDate.localeCompare(b.startDate)), createStatus: 'success' as const,

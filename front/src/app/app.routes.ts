@@ -11,12 +11,14 @@ import { HotelBookingListComponent } from './hotel-booking/hotel-booking-list/ho
 import { FrequentExpenseSettingsComponent } from './frequent-expense/frequent-expense-settings/frequent-expense-settings';
 import { FiscalRuleSettingsComponent } from './fiscal-rule/fiscal-rule-settings/fiscal-rule-settings';
 import { AnnualExpenseSummaryComponent } from './annual-expense-summary/annual-expense-summary';
+import { dashboardStateGuard } from './dashboard/dashboard-state.guard';
 import { VoucherListComponent } from './voucher/voucher-list/voucher-list';
 
 export const routes: Routes = [
   {
     path: '',
     component: DashboardComponent,
+    canActivate: [dashboardStateGuard],
     pathMatch: 'full',
   },
   {
@@ -26,14 +28,17 @@ export const routes: Routes = [
   {
     path: 'planning-dashboard',
     component: PlanningDashboardComponent,
+    canActivate: [dashboardStateGuard],
   },
   {
     path: 'train-bookings',
     component: TrainBookingListComponent,
+    canActivate: [dashboardStateGuard],
   },
   {
     path: 'hotel-bookings',
     component: HotelBookingListComponent,
+    canActivate: [dashboardStateGuard],
   },
   {
     path: 'vouchers',

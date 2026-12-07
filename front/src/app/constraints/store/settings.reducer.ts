@@ -1,6 +1,8 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { TravelConstraints, PublicHoliday, SchoolHoliday } from '../constraints.model';
 import { SettingsActions } from './settings.actions';
+import { DashboardActions } from '../../dashboard/store/dashboard.actions';
+import { statusOnDashboardLoad } from '../../dashboard/store/dashboard.utils';
 
 export type ApiStatus = 'idle' | 'loading' | 'success' | 'failure';
 
@@ -54,6 +56,33 @@ export const settingsFeature = createFeature({
     on(SettingsActions.loadSettingsFailure, (state, { error }) => ({
       ...state,
       loadStatus: 'failure' as ApiStatus,
+      error,
+    })),
+
+    // Dashboard state (stale-while-revalidate)
+    on(DashboardActions.loadDashboardState, (state) => ({
+      ...state,
+      loadStatus: statusOnDashboardLoad(state.loadStatus) as ApiStatus,
+      loadPublicHolidaysStatus: statusOnDashboardLoad(state.loadPublicHolidaysStatus) as ApiStatus,
+      loadSchoolHolidaysStatus: statusOnDashboardLoad(state.loadSchoolHolidaysStatus) as ApiStatus,
+    })),
+    on(DashboardActions.loadDashboardStateSuccess, (state, { state: dashboard }) => {
+      const { travelConstraints, publicHolidays, schoolHolidays } = dashboard;
+      return {
+        ...state,
+        constraints: travelConstraints.status === 'ok' ? travelConstraints.data : state.constraints,
+        publicHolidays: publicHolidays.status === 'ok' && publicHolidays.data ? publicHolidays.data : state.publicHolidays,
+        schoolHolidays: schoolHolidays.status === 'ok' && schoolHolidays.data ? schoolHolidays.data : state.schoolHolidays,
+        loadStatus: (travelConstraints.status === 'ok' ? 'success' : 'failure') as ApiStatus,
+        loadPublicHolidaysStatus: (publicHolidays.status === 'ok' ? 'success' : 'failure') as ApiStatus,
+        loadSchoolHolidaysStatus: (schoolHolidays.status === 'ok' ? 'success' : 'failure') as ApiStatus,
+      };
+    }),
+    on(DashboardActions.loadDashboardStateFailure, (state, { error }) => ({
+      ...state,
+      loadStatus: 'failure' as ApiStatus,
+      loadPublicHolidaysStatus: 'failure' as ApiStatus,
+      loadSchoolHolidaysStatus: 'failure' as ApiStatus,
       error,
     })),
 

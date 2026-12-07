@@ -1,6 +1,8 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 import { Trip } from '../trip.model';
 import { TripActions } from './trip.actions';
+import { DashboardActions } from '../../dashboard/store/dashboard.actions';
+import { statusOnDashboardLoad } from '../../dashboard/store/dashboard.utils';
 
 export type ApiStatus = 'idle' | 'loading' | 'success' | 'failure';
 
@@ -45,6 +47,22 @@ export const tripsFeature = createFeature({
       loadStatus: 'success' as ApiStatus,
     })),
     on(TripActions.loadTripsFailure, (state, { error }) => ({
+      ...state,
+      loadStatus: 'failure' as ApiStatus,
+      error,
+    })),
+
+    // Dashboard state (stale-while-revalidate)
+    on(DashboardActions.loadDashboardState, (state) => ({
+      ...state,
+      loadStatus: statusOnDashboardLoad(state.loadStatus) as ApiStatus,
+    })),
+    on(DashboardActions.loadDashboardStateSuccess, (state, { state: dashboard }) =>
+      dashboard.trips.status === 'ok' && dashboard.trips.data
+        ? { ...state, trips: dashboard.trips.data, loadStatus: 'success' as ApiStatus }
+        : { ...state, loadStatus: 'failure' as ApiStatus, error: 'Failed to load trips' },
+    ),
+    on(DashboardActions.loadDashboardStateFailure, (state, { error }) => ({
       ...state,
       loadStatus: 'failure' as ApiStatus,
       error,
