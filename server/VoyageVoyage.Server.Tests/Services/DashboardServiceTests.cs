@@ -23,6 +23,8 @@ public class DashboardServiceTests
         var services = new ServiceCollection();
         services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(dbName));
         services.AddSingleton(currentUserService);
+        services.AddSingleton(Substitute.For<ICalendarExportService>());
+        services.AddLogging();
         services.AddScoped<ITripService, TripService>();
         services.AddScoped<ITravelConstraintsService, TravelConstraintsService>();
         services.AddScoped<IPublicHolidayService, PublicHolidayService>();
