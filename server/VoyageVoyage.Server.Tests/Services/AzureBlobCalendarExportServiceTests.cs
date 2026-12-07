@@ -102,7 +102,7 @@ public class AzureBlobCalendarExportServiceTests
         Assert.Contains("UID:hotel-123-20260406", calendar);
         Assert.Contains("UID:hotel-123-20260408", calendar);
         Assert.DoesNotContain("UID:hotel-123-20260409", calendar);
-        Assert.Contains("SUMMARY:Hotel Hotel Central", calendar);
+        Assert.Contains("SUMMARY:Hotel Central", calendar);
         Assert.Equal(6, CountOccurrences(calendar, "TRANSP:TRANSPARENT"));
     }
 
