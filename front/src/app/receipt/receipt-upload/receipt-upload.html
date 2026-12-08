@@ -124,6 +124,17 @@
               </div>
             </div>
 
+            <!-- OCR cross-check: only shown when the receipt does not match the expense -->
+            @let mismatches = ocrMismatches(receipt);
+            @if (mismatches.length > 0 && pendingDeleteId() !== receipt.id) {
+              <app-receipt-ocr-warning
+                [mismatches]="mismatches"
+                (fixExpense)="onFixExpense(receipt.id)"
+                (replaceReceipt)="requestDelete(receipt.id)"
+                (dismissed)="dismissOcrWarning(receipt.id)"
+              />
+            }
+
             <!-- Delete confirmation prompt -->
             @if (pendingDeleteId() === receipt.id) {
               <div

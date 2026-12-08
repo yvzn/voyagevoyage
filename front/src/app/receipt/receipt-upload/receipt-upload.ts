@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { initFlowbite } from 'flowbite';
@@ -10,12 +10,14 @@ import {
 } from '../store/receipt.reducer';
 import { ReceiptService } from '../receipt.service';
 import { ReceiptPreviewComponent } from '../receipt-preview/receipt-preview';
+import { ReceiptOcrWarningComponent } from '../receipt-ocr-warning/receipt-ocr-warning';
+import { Receipt, ReceiptOcrMismatch } from '../receipt.model';
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
 @Component({
   selector: 'app-receipt-upload',
   standalone: true,
-  imports: [TranslatePipe, ReceiptPreviewComponent, LoadingSpinnerComponent],
+  imports: [TranslatePipe, ReceiptPreviewComponent, ReceiptOcrWarningComponent, LoadingSpinnerComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './receipt-upload.html',
 })
@@ -52,6 +54,12 @@ export class ReceiptUploadComponent implements AfterViewInit {
   /** Id of the receipt currently being previewed; null if no preview is shown */
   protected readonly previewReceiptId = signal<string | null>(null);
 
+  /** Emitted when the user wants to correct the expense after an OCR mismatch. */
+  readonly editExpense = output<void>();
+
+  /** Receipts whose OCR mismatch warning the user has closed. */
+  private readonly dismissedOcrWarnings = signal<ReadonlySet<string>>(new Set());
+
   constructor() {
     // Load receipts when the entity id becomes known
     effect(() => {
@@ -78,6 +86,21 @@ export class ReceiptUploadComponent implements AfterViewInit {
     if (expenseId) {
       this.store.dispatch(ReceiptActions.uploadReceiptForExpense({ expenseId, file }));
     }
+  }
+
+  /** OCR mismatches to show under this receipt, or an empty list. */
+  protected ocrMismatches(receipt: Receipt): ReceiptOcrMismatch[] {
+    if (this.dismissedOcrWarnings().has(receipt.id)) return [];
+    return receipt.ocrCheck?.mismatches ?? [];
+  }
+
+  protected dismissOcrWarning(id: string): void {
+    this.dismissedOcrWarnings.update((ids) => new Set(ids).add(id));
+  }
+
+  protected onFixExpense(receiptId: string): void {
+    this.dismissOcrWarning(receiptId);
+    this.editExpense.emit();
   }
 
   protected requestDelete(id: string): void {

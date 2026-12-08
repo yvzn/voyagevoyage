@@ -1,0 +1,50 @@
+<div
+  role="alert"
+  class="rounded-lg border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900 dark:border-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-200"
+>
+  <p class="font-medium">{{ 'receipt.ocrCheck.title' | translate }}</p>
+  <p class="mt-1">{{ 'receipt.ocrCheck.hint' | translate }}</p>
+
+  <table class="mt-3 w-full text-left">
+    <thead>
+      <tr class="text-xs uppercase tracking-wide text-yellow-800 dark:text-yellow-300">
+        <th scope="col" class="py-1 pr-4 font-medium"><span class="sr-only">{{ 'receipt.ocrCheck.fieldColumn' | translate }}</span></th>
+        <th scope="col" class="py-1 pr-4 font-medium">{{ 'receipt.ocrCheck.expenseColumn' | translate }}</th>
+        <th scope="col" class="py-1 font-medium">{{ 'receipt.ocrCheck.receiptColumn' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (mismatch of mismatches(); track mismatch.field) {
+        <tr>
+          <th scope="row" class="py-1 pr-4 font-medium">{{ 'receipt.ocrCheck.field.' + mismatch.field | translate }}</th>
+          <td class="py-1 pr-4">{{ format(mismatch, mismatch.expenseValue) }}</td>
+          <td class="py-1 font-semibold">{{ format(mismatch, mismatch.receiptValue) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="mt-4 flex flex-wrap gap-2">
+    <button
+      type="button"
+      (click)="fixExpense.emit()"
+      class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
+    >
+      {{ 'receipt.ocrCheck.fixExpense' | translate }}
+    </button>
+    <button
+      type="button"
+      (click)="replaceReceipt.emit()"
+      class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+    >
+      {{ 'receipt.ocrCheck.replaceReceipt' | translate }}
+    </button>
+    <button
+      type="button"
+      (click)="dismissed.emit()"
+      class="rounded-lg px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-yellow-100 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:text-gray-200 dark:hover:bg-yellow-900/40"
+    >
+      {{ 'receipt.ocrCheck.dismiss' | translate }}
+    </button>
+  </div>
+</div>

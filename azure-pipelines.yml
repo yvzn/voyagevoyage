@@ -13,6 +13,9 @@ variables:
   # - azureServiceConnection
   # - appServiceName
   # - calendarSyncBaseUrl
+  # - ocrMealReceiptUrl (optional: meal receipt OCR endpoint, e.g. https://<ocr-app>.azurewebsites.net/api/receipts/meal;
+  #   empty turns the OCR cross-check off)
+  # - ocrFunctionKey (optional, secret: function key of the OCR function app)
   - group: 'voyagevoyage-deployment'
   - name: buildConfiguration
     value: 'Release'
@@ -109,4 +112,4 @@ stages:
                     appType: '$(appServiceType)'
                     WebAppName: '$(appServiceName)'
                     packageForLinux: '$(Pipeline.Workspace)/server/*.zip'
-                    AppSettings: '-CalendarSync__BaseUrl "$(calendarSyncBaseUrl)"'
+                    AppSettings: '-CalendarSync__BaseUrl "$(calendarSyncBaseUrl)" -Ocr__MealReceiptUrl "$(ocrMealReceiptUrl)" -Ocr__FunctionKey "$(ocrFunctionKey)"'

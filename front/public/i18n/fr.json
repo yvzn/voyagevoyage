@@ -631,7 +631,21 @@
     "previewTitle": "Prévisualisation du justificatif",
     "closePreview": "Fermer la prévisualisation",
     "pdfPreview": "Prévisualisation PDF",
-    "previewUnsupported": "La prévisualisation n'est pas disponible pour ce type de fichier."
+    "previewUnsupported": "La prévisualisation n'est pas disponible pour ce type de fichier.",
+    "ocrCheck": {
+      "title": "Ce justificatif ne semble pas correspondre à la dépense.",
+      "hint": "Vérifiez : soit la dépense, soit le justificatif est erroné.",
+      "fieldColumn": "Champ",
+      "expenseColumn": "Votre dépense",
+      "receiptColumn": "Sur le justificatif",
+      "field": {
+        "date": "Date",
+        "amount": "Montant"
+      },
+      "fixExpense": "Corriger la dépense",
+      "replaceReceipt": "Remplacer le justificatif",
+      "dismiss": "C'est correct"
+    }
   },
   "bookingConfirmation": {
     "saving": "Enregistrement…",

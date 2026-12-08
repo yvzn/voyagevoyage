@@ -117,7 +117,7 @@
     </section>
 
     <!-- Receipts section -->
-    <app-receipt-upload [expenseId]="currentExpense.id" />
+    <app-receipt-upload [expenseId]="currentExpense.id" (editExpense)="openEditForm()" />
 
   } @else if (loadByIdStatus() === 'loading') {
     <!-- Loading state -->

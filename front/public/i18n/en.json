@@ -631,7 +631,21 @@
     "previewTitle": "Receipt preview",
     "closePreview": "Close preview",
     "pdfPreview": "PDF preview",
-    "previewUnsupported": "Preview is not available for this file type."
+    "previewUnsupported": "Preview is not available for this file type.",
+    "ocrCheck": {
+      "title": "This receipt doesn't seem to match the expense.",
+      "hint": "Please check: either the expense or the receipt is wrong.",
+      "fieldColumn": "Field",
+      "expenseColumn": "Your expense",
+      "receiptColumn": "Receipt says",
+      "field": {
+        "date": "Date",
+        "amount": "Amount"
+      },
+      "fixExpense": "Fix the expense",
+      "replaceReceipt": "Replace the receipt",
+      "dismiss": "It's correct"
+    }
   },
   "bookingConfirmation": {
     "startDateLabel": "Start date",
