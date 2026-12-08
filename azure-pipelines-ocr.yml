@@ -1,0 +1,71 @@
+variables:
+  # Required in the deployment variable group:
+  # - azureServiceConnection
+  # - ocrFunctionAppName (Windows Function App, not Flex Consumption)
+  - group: 'voyagevoyage-deployment'
+  - name: functionAppType
+    value: 'functionApp'
+  - name: buildPlatform
+    value: 'win-x64'
+
+trigger:
+  branches:
+    include:
+    - main
+  paths:
+    include:
+    - ocr
+    - Directory.Packages.props
+    - azure-pipelines-ocr.yml
+
+# Windows agent: the Tesseract native libraries are shipped for Windows only,
+# so build, test and deploy target win-x64 (Windows Function App).
+pool:
+  vmImage: windows-latest
+
+jobs:
+- job: CI
+  steps:
+  - task: UseDotNet@2
+    displayName: Use .NET SDK 10.x
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
+  # Publish must run before test: the test project restores without a runtime
+  # identifier, which would overwrite obj/project.assets.json and drop the
+  # win-x64 target needed by the Functions project.
+  - task: DotNetCoreCLI@2
+    displayName: Publish OCR function
+    inputs:
+      command: 'publish'
+      publishWebProjects: false
+      projects: 'ocr/src/VoyageOcr.Functions/VoyageOcr.Functions.csproj'
+      arguments: '--configuration Release -r $(buildPlatform) --no-self-contained --output $(Build.ArtifactStagingDirectory)/ocr'
+      zipAfterPublish: true
+      modifyOutputPath: false
+  - task: DotNetCoreCLI@2
+    displayName: Test
+    inputs:
+      command: 'test'
+      projects: 'ocr/test/VoyageOcr.Tests/VoyageOcr.Tests.csproj'
+      arguments: '--configuration Release'
+  - task: PublishPipelineArtifact@1
+    inputs:
+      targetPath: '$(Build.ArtifactStagingDirectory)/ocr'
+      publishLocation: 'pipeline'
+      artifact: 'ocr'
+
+- deployment: CD
+  dependsOn: CI
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  environment: 'production'
+  strategy:
+    runOnce:
+      deploy:
+        steps:
+        - task: AzureFunctionApp@2
+          inputs:
+            connectedServiceNameARM: '$(azureServiceConnection)'
+            appType: '$(functionAppType)'
+            appName: '$(ocrFunctionAppName)'
+            package: '$(Pipeline.Workspace)/ocr/*.zip'
