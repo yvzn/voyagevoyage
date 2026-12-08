@@ -1,3 +1,6 @@
+# Real receipts with personal data (names, booking refs, card digits): local only
+test/samples/private/
+
 # Build output
 [Bb]in/
 [Oo]bj/

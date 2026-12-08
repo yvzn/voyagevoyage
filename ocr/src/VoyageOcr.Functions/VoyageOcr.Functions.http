@@ -51,3 +51,18 @@ Content-Type: application/pdf
 x-functions-key: {{functionKey}}
 
 %PDF-1.7
+
+### Train receipt (SNCF Connect PDF) -> journeys + total
+# Real receipts hold personal data and are not committed: put yours in test/samples/private/ (git-ignored).
+POST {{host}}/api/receipts/train?debug=true
+Content-Type: application/pdf
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/private/20260917_0804_JustificatifAchat_SNCFCONNECT 229,00.pdf
+
+### Train receipt error: not a PDF -> 400
+POST {{host}}/api/receipts/train
+Content-Type: application/pdf
+x-functions-key: {{functionKey}}
+
+not a pdf
