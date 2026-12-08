@@ -87,6 +87,7 @@ describe('ConstraintsService', () => {
       expectedExpenseMinimumSampleSize: 3,
       expectedExpenseHabitThresholdPercent: 60,
       expectedExpenseDestinationMinimumCount: 3,
+      ocrConfidenceThresholdPercent: 80,
       };
       const updated: TravelConstraints = { ...request };
 

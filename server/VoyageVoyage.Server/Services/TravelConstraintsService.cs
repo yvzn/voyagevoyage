@@ -56,6 +56,7 @@ public class TravelConstraintsService(
         existing.ExpectedExpenseMinimumSampleSize = request.ExpectedExpenseMinimumSampleSize;
         existing.ExpectedExpenseHabitThresholdPercent = request.ExpectedExpenseHabitThresholdPercent;
         existing.ExpectedExpenseDestinationMinimumCount = request.ExpectedExpenseDestinationMinimumCount;
+        existing.OcrConfidenceThresholdPercent = request.OcrConfidenceThresholdPercent;
         existing.PublicHolidayRegions = request.PublicHolidayRegions;
         existing.SchoolHolidayZones = request.SchoolHolidayZones;
 

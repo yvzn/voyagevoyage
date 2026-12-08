@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace VoyageVoyage.Server.Models;
@@ -35,4 +36,12 @@ public class Receipt
 
     /// <summary>The UTC timestamp when the receipt was uploaded.</summary>
     public DateTimeOffset UploadedAt { get; set; }
+
+    /// <summary>
+    /// OCR cross-check result, only set in the upload response of a meal receipt that
+    /// does not match its expense. Not persisted; omitted from JSON when null.
+    /// </summary>
+    [NotMapped]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReceiptOcrCheck? OcrCheck { get; set; }
 }

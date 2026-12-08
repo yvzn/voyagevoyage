@@ -15,6 +15,7 @@ public class TravelConstraints
     public const int DefaultExpectedExpenseMinimumSampleSize = 3;
     public const decimal DefaultExpectedExpenseHabitThresholdPercent = 60m;
     public const int DefaultExpectedExpenseDestinationMinimumCount = 3;
+    public const decimal DefaultOcrConfidenceThresholdPercent = 80m;
 
     /// <summary>
     /// Fixed document identifier within the user's partition.
@@ -108,6 +109,12 @@ public class TravelConstraints
 
     /// <summary>Minimum number of matching-destination trips required to filter the history corpus.</summary>
     public int ExpectedExpenseDestinationMinimumCount { get; set; } = DefaultExpectedExpenseDestinationMinimumCount;
+
+    /// <summary>
+    /// Minimum OCR confidence, in percent, for a value read on a meal receipt to be compared
+    /// with the expense. Higher means fewer (but more reliable) mismatch warnings.
+    /// </summary>
+    public decimal OcrConfidenceThresholdPercent { get; set; } = DefaultOcrConfidenceThresholdPercent;
 
     /// <summary>
     /// Public holiday region identifiers selected by the user (e.g. "france-metropole").

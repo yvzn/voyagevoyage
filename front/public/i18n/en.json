@@ -491,7 +491,11 @@
     "expectedExpenseHabitThresholdPercentError": "Enter a value between 1 and 100%.",
     "expectedExpenseDestinationMinimumCount": "Destination-specific sample minimum",
     "expectedExpenseDestinationMinimumCountHint": "Use only trips to this destination when at least this many are available. Default: 3.",
-    "expectedExpenseDestinationMinimumCountError": "Enter a value between 1 and 50."
+    "expectedExpenseDestinationMinimumCountError": "Enter a value between 1 and 50.",
+    "receiptCheckSectionLabel": "Meal receipt check",
+    "ocrConfidenceThresholdPercent": "Reading confidence",
+    "ocrConfidenceThresholdPercentHint": "You are warned that a meal receipt doesn't match its expense only when it was read with at least this confidence. Higher means fewer but more reliable warnings.",
+    "ocrConfidenceThresholdPercentError": "Enter a value between 1 and 100%."
   },
   "leaveType": {
     "annual": "Annual leave",
@@ -631,7 +635,21 @@
     "previewTitle": "Receipt preview",
     "closePreview": "Close preview",
     "pdfPreview": "PDF preview",
-    "previewUnsupported": "Preview is not available for this file type."
+    "previewUnsupported": "Preview is not available for this file type.",
+    "ocrCheck": {
+      "title": "This receipt doesn't seem to match the expense.",
+      "hint": "Please check: either the expense or the receipt is wrong.",
+      "fieldColumn": "Field",
+      "expenseColumn": "Your expense",
+      "receiptColumn": "Receipt says",
+      "field": {
+        "date": "Date",
+        "amount": "Amount"
+      },
+      "fixExpense": "Fix the expense",
+      "replaceReceipt": "Replace the receipt",
+      "dismiss": "It's correct"
+    }
   },
   "bookingConfirmation": {
     "startDateLabel": "Start date",

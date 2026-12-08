@@ -42,6 +42,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .HasDefaultValue(global::VoyageVoyage.Server.Models.TravelConstraints.DefaultExpectedExpenseHabitThresholdPercent);
             entity.Property(c => c.ExpectedExpenseDestinationMinimumCount)
                 .HasDefaultValue(global::VoyageVoyage.Server.Models.TravelConstraints.DefaultExpectedExpenseDestinationMinimumCount);
+            entity.Property(c => c.OcrConfidenceThresholdPercent)
+                .HasDefaultValue(global::VoyageVoyage.Server.Models.TravelConstraints.DefaultOcrConfidenceThresholdPercent);
         });
 
         modelBuilder.Entity<Expense>(entity =>

@@ -24,5 +24,6 @@ public record UpdateTravelConstraintsRequest(
     int ExpectedExpenseHistoryTripCount = TravelConstraints.DefaultExpectedExpenseHistoryTripCount,
     int ExpectedExpenseMinimumSampleSize = TravelConstraints.DefaultExpectedExpenseMinimumSampleSize,
     decimal ExpectedExpenseHabitThresholdPercent = TravelConstraints.DefaultExpectedExpenseHabitThresholdPercent,
-    int ExpectedExpenseDestinationMinimumCount = TravelConstraints.DefaultExpectedExpenseDestinationMinimumCount
+    int ExpectedExpenseDestinationMinimumCount = TravelConstraints.DefaultExpectedExpenseDestinationMinimumCount,
+    decimal OcrConfidenceThresholdPercent = TravelConstraints.DefaultOcrConfidenceThresholdPercent
 );

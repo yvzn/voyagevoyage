@@ -94,6 +94,27 @@ $env:VOYAGEVOYAGE_OCR = "1"
 aspire run
 ```
 
+When the OCR is started this way, the AppHost also sets `Ocr__MealReceiptUrl` on the
+server, which turns on the meal receipt cross-check: after a PNG/JPEG receipt is added to
+a meal expense, the server reads it and, if the date or amount read with high confidence
+(per-user "Reading confidence" on the settings page, default 80%) differs from the expense, the expense page shows
+the difference and asks the user to check. The receipt is always saved; OCR errors or
+timeouts (`Ocr:TimeoutSeconds`) are ignored.
+
+To use a deployed OCR function instead (any OS, no local Tesseract), leave
+`VOYAGEVOYAGE_OCR` unset and point the AppHost at it:
+
+```powershell
+$env:VOYAGEVOYAGE_OCR_URL = "https://<ocr-app>.azurewebsites.net/api/receipts/meal"
+$env:VOYAGEVOYAGE_OCR_KEY = "<function key>"
+aspire run
+```
+
+In Azure, `azure-pipelines.yml` sets `Ocr__MealReceiptUrl` and `Ocr__FunctionKey` on the
+server App Service from the `ocrMealReceiptUrl` and `ocrFunctionKey` variables of the
+`voyagevoyage-deployment` group (mark the key as secret). An empty or undefined URL turns
+the check off.
+
 The function listens on port 7138 (`POST /api/receipts/meal`). Setting the
 variable on a non-Windows host makes the AppHost fail with an explicit error.
 Standalone: `dotnet test ocr/VoyageOcr.slnx`, or `func start` from
