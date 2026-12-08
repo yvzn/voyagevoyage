@@ -1,0 +1,50 @@
+# Manual tests for the VoyageOcr Function App.
+# Works with Visual Studio, Rider and VS Code (REST Client extension).
+# Start the host first: via the Aspire AppHost (VOYAGEVOYAGE_OCR=1, port 7138) or
+# `func start --port 7138` in src/VoyageOcr.Functions (plain `func start` uses 7071).
+# Function keys are not enforced locally; for Azure set @host and @functionKey.
+
+@host = http://localhost:7138
+@functionKey = local
+
+### Meal receipt (PNG) -> 2026-09-17 / 15.00
+POST {{host}}/api/receipts/meal
+Content-Type: image/png
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/Repas 15,00.png
+
+### Meal receipt (JPEG) -> 2026-09-24 / 15.90
+POST {{host}}/api/receipts/meal
+Content-Type: image/jpeg
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/Repas 15,90.jpg
+
+### Debug output: OCR text and scored candidates
+POST {{host}}/api/receipts/meal?debug=true
+Content-Type: image/png
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/Repas 32,50.png
+
+### Hard receipt (faint dot-matrix) -> needsReview = true
+POST {{host}}/api/receipts/meal?debug=true
+Content-Type: image/png
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/Repas 25,50.png
+
+### Error: unreadable image -> 400
+POST {{host}}/api/receipts/meal
+Content-Type: image/png
+x-functions-key: {{functionKey}}
+
+not an image
+
+### Error: wrong content type -> 415
+POST {{host}}/api/receipts/meal
+Content-Type: application/pdf
+x-functions-key: {{functionKey}}
+
+%PDF-1.7

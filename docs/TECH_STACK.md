@@ -21,6 +21,7 @@ The application is organized into three technical areas:
 - `front/`: Angular application for the user interface
 - `server/`: .NET Web API for business operations and data access
 - `batch/`: Azure Functions in .NET for asynchronous or scheduled processing
+- `ocr/`: Azure Functions in .NET for local meal receipt OCR (Tesseract, Windows only, opt-in in the AppHost)
 
 At a high level:
 

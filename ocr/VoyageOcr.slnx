@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VoyageOcr.Core/VoyageOcr.Core.csproj" />
+    <Project Path="src/VoyageOcr.Functions/VoyageOcr.Functions.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/VoyageOcr.Tests/VoyageOcr.Tests.csproj" />
+  </Folder>
+</Solution>

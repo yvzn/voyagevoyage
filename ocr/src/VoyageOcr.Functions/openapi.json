@@ -1,0 +1,168 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VoyageOcr",
+    "version": "0.1.0",
+    "description": "Extracts data from business trip documents with local OCR (Tesseract). No external AI service.\n\nEvery field comes with a confidence (0-1). When any confidence is below the configured threshold (default 0.7), `needsReview` is `true`: the values are a best guess and a human should check them. A receipt that needs review is still a successful call (HTTP 200)."
+  },
+  "servers": [
+    { "url": "http://localhost:7138/api", "description": "Local (Aspire AppHost or func start --port 7138)" }
+  ],
+  "security": [
+    { "functionKeyHeader": [] },
+    { "functionKeyQuery": [] }
+  ],
+  "paths": {
+    "/receipts/meal": {
+      "post": {
+        "operationId": "readMealReceipt",
+        "summary": "Read a meal / restaurant receipt",
+        "description": "Send the scanned receipt image as the raw request body. Returns the receipt date and the total amount including VAT (EUR). The caller must already know the document is a meal receipt.",
+        "tags": ["Receipts"],
+        "parameters": [
+          {
+            "name": "debug",
+            "in": "query",
+            "required": false,
+            "description": "Adds the OCR text and the scored date / amount candidates to the response (`debug` property).",
+            "schema": { "type": "boolean", "default": false }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Raw image bytes, max 10 MB.",
+          "content": {
+            "image/png": { "schema": { "type": "string", "contentMediaType": "image/png" } },
+            "image/jpeg": { "schema": { "type": "string", "contentMediaType": "image/jpeg" } },
+            "application/octet-stream": { "schema": { "type": "string", "contentMediaType": "application/octet-stream" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt read. Check `needsReview` before trusting the values.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealReceiptResult" },
+                "examples": {
+                  "confident": {
+                    "summary": "Clear receipt",
+                    "value": {
+                      "date": "2026-09-17",
+                      "amount": 15.00,
+                      "dateConfidence": 0.95,
+                      "amountConfidence": 0.99,
+                      "needsReview": false,
+                      "warnings": []
+                    }
+                  },
+                  "needsReview": {
+                    "summary": "Faint receipt, date unreadable",
+                    "value": {
+                      "date": null,
+                      "amount": 25.50,
+                      "dateConfidence": 0,
+                      "amountConfidence": 0.48,
+                      "needsReview": true,
+                      "warnings": ["No date found"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty body or bytes that are not a readable PNG / JPEG.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "Missing or invalid function key (Azure only; keys are not checked locally)."
+          },
+          "413": {
+            "description": "Image larger than 10 MB.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Content-Type is not image/png, image/jpeg or application/octet-stream.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "functionKeyHeader": { "type": "apiKey", "in": "header", "name": "x-functions-key" },
+      "functionKeyQuery": { "type": "apiKey", "in": "query", "name": "code" }
+    },
+    "schemas": {
+      "MealReceiptResult": {
+        "type": "object",
+        "required": ["date", "amount", "dateConfidence", "amountConfidence", "needsReview", "warnings"],
+        "properties": {
+          "date": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "Receipt date (no time). `null` when no date was found. Future dates are ignored (treated as OCR misreads). A date older than the configured maximum age (default 365 days) is still returned, but with `dateConfidence` below the review threshold, `needsReview: true` and a warning.",
+            "examples": ["2026-09-17"]
+          },
+          "amount": {
+            "type": ["number", "null"],
+            "description": "Total amount including VAT, in EUR, 2 decimals. `null` when no amount was found.",
+            "examples": [15.00]
+          },
+          "dateConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "amountConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "needsReview": {
+            "type": "boolean",
+            "description": "`true` when a confidence is below the review threshold. Values are then a best guess."
+          },
+          "warnings": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Human-readable reasons (no stable wording, do not parse)."
+          },
+          "debug": { "$ref": "#/components/schemas/MealReceiptDebug" }
+        }
+      },
+      "MealReceiptDebug": {
+        "type": "object",
+        "description": "Only present with `?debug=true`. Unstable, for troubleshooting.",
+        "properties": {
+          "ocrText": { "type": "string" },
+          "ocrConfidence": { "type": "number", "description": "Tesseract mean confidence, 0-100." },
+          "dateCandidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": { "type": "string", "format": "date" },
+                "score": { "type": "integer" },
+                "occurrences": { "type": "integer" },
+                "line": { "type": "string" },
+                "tooOld": { "type": "boolean", "description": "Older than the configured maximum age." }
+              }
+            }
+          },
+          "amountCandidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": { "type": "number" },
+                "score": { "type": "integer" },
+                "occurrences": { "type": "integer" },
+                "line": { "type": "string" },
+                "reasons": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -13,8 +13,8 @@ public class ParsedBookingConfirmation
     // Train fields
     public string? Departure { get; set; }
     public string? Arrival { get; set; }
-    public DateTimeOffset? DepartureDateTime { get; set; }
-    public DateTimeOffset? ReturnDateTime { get; set; }
+    public DateTime? DepartureDateTime { get; set; }
+    public DateTime? ReturnDateTime { get; set; }
 
     // Hotel fields
     public string? HotelName { get; set; }

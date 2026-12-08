@@ -18,4 +18,8 @@
     <PackageReference Include="UglyToad.PdfPig" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="VoyageVoyage.Server.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -104,6 +104,19 @@ await builder.addDotnetProject('batch', '../batch/batch.csproj')
 await builder.addDotnetProject('sync', '../sync/src/sync.csproj')
     .waitFor(azurite);
 
+// OCR function app (meal receipts, Tesseract). Opt-in: set VOYAGEVOYAGE_OCR=1 to start it.
+// Windows only: the Tesseract native libraries and the win-x64 runtime identifier
+// are not available on Linux/macOS. Needs ocr/src/VoyageOcr.Functions/local.settings.json
+// (copy local.settings.sample.json). Listens on port 7138 (see launchSettings.json).
+const ocrEnabled = process.env.VOYAGEVOYAGE_OCR;
+if (ocrEnabled === '1' || ocrEnabled === 'true') {
+    if (process.platform !== 'win32') {
+        throw new Error('VOYAGEVOYAGE_OCR is only supported on Windows (Tesseract native libraries are win-x64).');
+    }
+    await builder.addDotnetProject('ocr', '../ocr/src/VoyageOcr.Functions/VoyageOcr.Functions.csproj')
+        .waitFor(azurite);
+}
+
 await builder.addJavaScriptApp('front', '../front')
     .withUrl("http://localhost:4200")
     .withRunScript('start');
