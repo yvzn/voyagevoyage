@@ -491,7 +491,11 @@
     "expectedExpenseHabitThresholdPercentError": "Enter a value between 1 and 100%.",
     "expectedExpenseDestinationMinimumCount": "Destination-specific sample minimum",
     "expectedExpenseDestinationMinimumCountHint": "Use only trips to this destination when at least this many are available. Default: 3.",
-    "expectedExpenseDestinationMinimumCountError": "Enter a value between 1 and 50."
+    "expectedExpenseDestinationMinimumCountError": "Enter a value between 1 and 50.",
+    "receiptCheckSectionLabel": "Meal receipt check",
+    "ocrConfidenceThresholdPercent": "Reading confidence",
+    "ocrConfidenceThresholdPercentHint": "You are warned that a meal receipt doesn't match its expense only when it was read with at least this confidence. Higher means fewer but more reliable warnings.",
+    "ocrConfidenceThresholdPercentError": "Enter a value between 1 and 100%."
   },
   "leaveType": {
     "annual": "Annual leave",

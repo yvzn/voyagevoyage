@@ -30,6 +30,7 @@ export interface TravelConstraints {
   expectedExpenseMinimumSampleSize?: number;
   expectedExpenseHabitThresholdPercent?: number;
   expectedExpenseDestinationMinimumCount?: number;
+  ocrConfidenceThresholdPercent?: number;
   publicHolidayRegions: string[];
   schoolHolidayZones: string[];
 }
@@ -50,6 +51,7 @@ export interface UpdateTravelConstraintsRequest {
   expectedExpenseMinimumSampleSize: number;
   expectedExpenseHabitThresholdPercent: number;
   expectedExpenseDestinationMinimumCount: number;
+  ocrConfidenceThresholdPercent: number;
   publicHolidayRegions: string[];
   schoolHolidayZones: string[];
 }

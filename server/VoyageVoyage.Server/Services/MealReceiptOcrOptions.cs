@@ -14,12 +14,6 @@ public sealed class MealReceiptOcrOptions
     /// <summary>Azure Functions key, sent as x-functions-key. Not needed locally.</summary>
     public string FunctionKey { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Minimum OCR confidence (0..1) for a field to be compared with the expense.
-    /// Kept high on purpose: a false alarm costs more user trust than a missed mismatch.
-    /// </summary>
-    public double ConfidenceThreshold { get; set; } = 0.8;
-
     /// <summary>The upload waits at most this long for the OCR; after that the check is skipped.</summary>
     public int TimeoutSeconds { get; set; } = 15;
 

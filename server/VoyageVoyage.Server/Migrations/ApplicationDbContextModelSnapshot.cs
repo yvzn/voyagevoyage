@@ -447,6 +447,11 @@ namespace VoyageVoyage.Server.Migrations
                     b.Property<int?>("MaxDaysPerMonth")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("OcrConfidenceThresholdPercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(80m);
+
                     b.Property<int>("PlanningHorizonDays")
                         .HasColumnType("integer");
 

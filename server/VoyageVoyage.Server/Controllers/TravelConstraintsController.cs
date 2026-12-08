@@ -82,6 +82,12 @@ public class TravelConstraintsController(ITravelConstraintsService constraintsSe
             return ValidationProblem(ModelState);
         }
 
+        if (request.OcrConfidenceThresholdPercent is < 1m or > 100m)
+        {
+            ModelState.AddModelError(nameof(request.OcrConfidenceThresholdPercent), "validation.ocrConfidenceThresholdPercentOutOfRange");
+            return ValidationProblem(ModelState);
+        }
+
         var constraints = await constraintsService.UpsertAsync(request);
         return Ok(constraints);
     }

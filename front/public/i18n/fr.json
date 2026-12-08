@@ -491,7 +491,11 @@
     "expectedExpenseHabitThresholdPercentError": "Saisissez une valeur comprise entre 1 et 100 %.",
     "expectedExpenseDestinationMinimumCount": "Échantillon minimum par destination",
     "expectedExpenseDestinationMinimumCountHint": "Filtrer sur cette destination lorsque ce nombre de voyages est disponible. Par défaut : 3.",
-    "expectedExpenseDestinationMinimumCountError": "Saisissez une valeur comprise entre 1 et 50."
+    "expectedExpenseDestinationMinimumCountError": "Saisissez une valeur comprise entre 1 et 50.",
+    "receiptCheckSectionLabel": "Vérification des justificatifs de repas",
+    "ocrConfidenceThresholdPercent": "Fiabilité de lecture",
+    "ocrConfidenceThresholdPercentHint": "Vous êtes averti qu'un justificatif de repas ne correspond pas à sa dépense uniquement s'il a été lu avec au moins cette fiabilité. Plus la valeur est haute, moins il y a d'alertes, mais plus elles sont sûres.",
+    "ocrConfidenceThresholdPercentError": "Saisissez une valeur comprise entre 1 et 100 %."
   },
   "leaveType": {
     "annual": "Congés payés",

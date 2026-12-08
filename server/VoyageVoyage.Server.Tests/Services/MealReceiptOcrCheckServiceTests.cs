@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using VoyageVoyage.Server.Models;
 using VoyageVoyage.Server.Services;
 using Xunit;
@@ -39,6 +40,20 @@ public class MealReceiptOcrCheckServiceTests
         Assert.Equal(OcrUrl, handler.Request!.RequestUri!.ToString());
         Assert.Equal("image/jpeg", handler.Request.Content!.Headers.ContentType!.MediaType);
         Assert.Equal("secret", handler.Request.Headers.GetValues("x-functions-key").Single());
+    }
+
+    [Theory]
+    [InlineData(95, false)] // user wants very reliable reads only: 0.9 is not enough
+    [InlineData(85, true)]
+    public async Task CheckAsync_UsesUserConfidenceThreshold(int thresholdPercent, bool expectMismatch)
+    {
+        var handler = new StubHandler(HttpStatusCode.OK,
+            """{"date":"2026-11-12","amount":42.50,"dateConfidence":0.9,"amountConfidence":0.9}""");
+        var constraints = new TravelConstraints { OcrConfidenceThresholdPercent = thresholdPercent };
+
+        var check = await CreateService(handler, constraints: constraints).CheckAsync(MealExpense, CreateFile(), "image/jpeg");
+
+        Assert.Equal(expectMismatch, check is not null);
     }
 
     [Fact]
@@ -113,10 +128,14 @@ public class MealReceiptOcrCheckServiceTests
             m => Assert.Equal(new ReceiptOcrMismatch(ReceiptOcrField.Amount, "24.50", "24.40"), m));
     }
 
-    private static MealReceiptOcrCheckService CreateService(StubHandler handler, string url = OcrUrl, string functionKey = "")
+    private static MealReceiptOcrCheckService CreateService(
+        StubHandler handler, string url = OcrUrl, string functionKey = "", TravelConstraints? constraints = null)
     {
         var options = Options.Create(new MealReceiptOcrOptions { MealReceiptUrl = url, FunctionKey = functionKey });
-        return new MealReceiptOcrCheckService(new HttpClient(handler), options, NullLogger<MealReceiptOcrCheckService>.Instance);
+        var constraintsService = Substitute.For<ITravelConstraintsService>();
+        constraintsService.GetAsync().Returns(constraints);
+        return new MealReceiptOcrCheckService(
+            new HttpClient(handler), options, constraintsService, NullLogger<MealReceiptOcrCheckService>.Instance);
     }
 
     private static IFormFile CreateFile()

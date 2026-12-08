@@ -13,7 +13,8 @@ namespace VoyageVoyage.Server.Services;
 public interface IMealReceiptOcrCheckService
 {
     /// <summary>
-    /// Returns the high-confidence differences between the expense and the receipt,
+    /// Returns the differences between the expense and the receipt for fields read with at
+    /// least the user's OCR confidence threshold (TravelConstraints.OcrConfidenceThresholdPercent),
     /// or null when there is nothing to report: OCR disabled, not a meal, unsupported file
     /// type (only PNG/JPEG), OCR error or timeout, low confidence, or values match.
     /// Never throws for OCR problems: the check must not break the upload.
@@ -24,6 +25,7 @@ public interface IMealReceiptOcrCheckService
 public sealed class MealReceiptOcrCheckService(
     HttpClient httpClient,
     IOptions<MealReceiptOcrOptions> options,
+    ITravelConstraintsService travelConstraintsService,
     ILogger<MealReceiptOcrCheckService> logger) : IMealReceiptOcrCheckService
 {
     private static readonly HashSet<string> SupportedContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -73,7 +75,14 @@ public sealed class MealReceiptOcrCheckService(
             return null;
         }
 
-        return result is null ? null : Compare(expense, result, settings.ConfidenceThreshold);
+        if (result is null)
+            return null;
+
+        // Per-user setting (settings page); kept high by default because a false alarm
+        // costs more user trust than a missed mismatch.
+        var constraints = await travelConstraintsService.GetAsync();
+        var thresholdPercent = constraints?.OcrConfidenceThresholdPercent ?? TravelConstraints.DefaultOcrConfidenceThresholdPercent;
+        return Compare(expense, result, (double)thresholdPercent / 100);
     }
 
     internal static ReceiptOcrCheck? Compare(Expense expense, MealReceiptOcrResult ocr, double confidenceThreshold)

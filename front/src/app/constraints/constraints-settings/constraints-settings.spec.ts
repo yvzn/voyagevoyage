@@ -173,6 +173,7 @@ describe('ConstraintsSettingsComponent — pre-fill', () => {
     expect(component['form'].get('expectedExpenseMinimumSampleSize')?.value).toBe(3);
     expect(component['form'].get('expectedExpenseHabitThresholdPercent')?.value).toBe(60);
     expect(component['form'].get('expectedExpenseDestinationMinimumCount')?.value).toBe(3);
+    expect(component['form'].get('ocrConfidenceThresholdPercent')?.value).toBe(80);
   });
 
   it('should include planning horizon in update request', async () => {
@@ -191,6 +192,7 @@ describe('ConstraintsSettingsComponent — pre-fill', () => {
       expectedExpenseMinimumSampleSize: 4,
       expectedExpenseHabitThresholdPercent: 75,
       expectedExpenseDestinationMinimumCount: 5,
+      ocrConfidenceThresholdPercent: 90,
     });
 
     component['onSubmit']();
@@ -203,6 +205,7 @@ describe('ConstraintsSettingsComponent — pre-fill', () => {
           expectedExpenseMinimumSampleSize: 4,
           expectedExpenseHabitThresholdPercent: 75,
           expectedExpenseDestinationMinimumCount: 5,
+          ocrConfidenceThresholdPercent: 90,
         }),
       }),
     );

@@ -158,6 +158,7 @@ describe('Settings Effects', () => {
         expectedExpenseMinimumSampleSize: 3,
         expectedExpenseHabitThresholdPercent: 60,
         expectedExpenseDestinationMinimumCount: 3,
+        ocrConfidenceThresholdPercent: 80,
       };
       const updated: TravelConstraints = { ...request };
       mockConstraintsService.update.mockReturnValue(of(updated));
@@ -188,6 +189,7 @@ describe('Settings Effects', () => {
         expectedExpenseMinimumSampleSize: 3,
         expectedExpenseHabitThresholdPercent: 60,
         expectedExpenseDestinationMinimumCount: 3,
+        ocrConfidenceThresholdPercent: 80,
       };
       mockConstraintsService.update.mockReturnValue(throwError(() => new Error('Server error')));
 
