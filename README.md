@@ -9,6 +9,7 @@ A travel and expense management assistant for recurring professional trips. It s
 | Front end | Angular 22, Tailwind CSS, Flowbite, NgRx, ngx-translate |
 | Backend | ASP.NET Core Web API (.NET 10) |
 | Background jobs | Azure Functions isolated worker (.NET 10, Functions v4) |
+| Receipt OCR | Azure Functions isolated worker + Tesseract (local OCR, Windows only) |
 | Storage | PostgreSQL (metadata) + Azure Storage (files/receipts) |
 
 ## Project structure
@@ -18,6 +19,7 @@ front/      Angular application
 server/     ASP.NET Core Web API
 batch/      Azure Functions (scheduled jobs)
 sync/       Azure Functions (calendar ICS subscription feed)
+ocr/        Azure Functions (meal receipt OCR with Tesseract, Windows only, opt-in)
 docs/       Functional and technical documentation
 db/         Scripts and data for local database emulator / storage emulator
 ```
@@ -77,6 +79,27 @@ are not migrated automatically.
 The separate Docker Compose setup also mounts these paths, but uses an Alpine
 PostgreSQL image and different container user handling; it is not guaranteed to be
 compatible with the shared AppHost data.
+
+### Receipt OCR (opt-in)
+
+The `ocr/` function app is **not** started by default. It uses Tesseract native
+libraries shipped for Windows (`win-x64`) only, so it cannot run on Linux or macOS
+(including AppHost Docker mode on those hosts). To start it with the AppHost on
+Windows, copy `ocr/src/VoyageOcr.Functions/local.settings.sample.json` to
+`local.settings.json` in the same folder, then set `VOYAGEVOYAGE_OCR` to `1`
+(or `true`):
+
+```powershell
+$env:VOYAGEVOYAGE_OCR = "1"
+aspire run
+```
+
+The function listens on port 7138 (`POST /api/receipts/meal`). Setting the
+variable on a non-Windows host makes the AppHost fail with an explicit error.
+Standalone: `dotnet test ocr/VoyageOcr.slnx`, or `func start` from
+`ocr/src/VoyageOcr.Functions/` (port 7071 unless `--port` is given). The deployment
+pipeline is `azure-pipelines-ocr.yml` (Windows Function App, `ocrFunctionAppName`
+in the `voyagevoyage-deployment` variable group).
 
 ## Build & run
 
