@@ -3,7 +3,7 @@
   "info": {
     "title": "VoyageOcr",
     "version": "0.1.0",
-    "description": "Extracts data from business trip documents with local OCR (Tesseract). No external AI service.\n\nEvery field comes with a confidence (0-1). When any confidence is below the configured threshold (default 0.7), `needsReview` is `true`: the values are a best guess and a human should check them. A receipt that needs review is still a successful call (HTTP 200)."
+    "description": "Extracts data from business trip documents with local OCR (Tesseract) or the PDF text layer. No external AI service.\n\nEvery field comes with a confidence (0-1). When any confidence is below the configured threshold (default 0.7), `needsReview` is `true`: the values are a best guess and a human should check them. A receipt that needs review is still a successful call (HTTP 200)."
   },
   "servers": [
     { "url": "http://localhost:7138/api", "description": "Local (Aspire AppHost or func start --port 7138)" }
@@ -87,6 +87,79 @@
           }
         }
       }
+    },
+    "/receipts/train": {
+      "post": {
+        "operationId": "readTrainReceipt",
+        "summary": "Read a train purchase receipt (SNCF Connect PDF)",
+        "description": "Send the SNCF Connect \"Justificatif d'achat\" PDF as the raw request body. Reads the PDF text layer (no OCR) and returns every journey on the receipt (stations, outbound and optional return departure times, price) plus the order total. Prices are attributed by position: each one belongs to the trip block it is printed in. When prices cannot be attributed or do not add up to the total, `needsReview` is `true`.",
+        "tags": ["Receipts"],
+        "parameters": [
+          {
+            "name": "debug",
+            "in": "query",
+            "required": false,
+            "description": "Adds the text lines read from the PDF to the response (`debug` property).",
+            "schema": { "type": "boolean", "default": false }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Raw PDF bytes, max 10 MB.",
+          "content": {
+            "application/pdf": { "schema": { "type": "string", "contentMediaType": "application/pdf" } },
+            "application/octet-stream": { "schema": { "type": "string", "contentMediaType": "application/octet-stream" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Receipt read. Check `needsReview` before trusting the values.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrainReceiptResult" },
+                "examples": {
+                  "twoRoundTrips": {
+                    "summary": "Two round trips in one order",
+                    "value": {
+                      "total": 204.50,
+                      "journeys": [
+                        { "from": "Nantes", "to": "Paris Montparnasse", "departure": "2026-10-15T08:04:00", "return": "2026-10-16T16:39:00", "amount": 128.50 },
+                        { "from": "Nantes", "to": "Paris Montparnasse", "departure": "2026-10-29T08:04:00", "return": "2026-10-30T16:19:00", "amount": 76.00 }
+                      ],
+                      "needsReview": false,
+                      "warnings": []
+                    }
+                  },
+                  "scanned": {
+                    "summary": "Scanned PDF (no text layer)",
+                    "value": {
+                      "total": null,
+                      "journeys": [],
+                      "needsReview": true,
+                      "warnings": ["PDF has no text layer (scanned document?)"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty body or bytes that are not a readable PDF.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "Missing or invalid function key (Azure only; keys are not checked locally)."
+          },
+          "413": {
+            "description": "PDF larger than 10 MB.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "415": {
+            "description": "Content-Type is not application/pdf or application/octet-stream.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -156,6 +229,49 @@
               }
             }
           }
+        }
+      },
+      "TrainReceiptResult": {
+        "type": "object",
+        "required": ["total", "journeys", "needsReview", "warnings"],
+        "properties": {
+          "total": {
+            "type": ["number", "null"],
+            "description": "\"Montant total (TTC)\" of the order, in EUR. `null` when not found.",
+            "examples": [229.00]
+          },
+          "journeys": {
+            "type": "array",
+            "description": "One entry per trip, in document order. An outbound leg followed by a return leg in the same block is one journey.",
+            "items": { "$ref": "#/components/schemas/TrainJourney" }
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "`true` when something is missing or inconsistent (see `warnings`). Values are then a best guess."
+          },
+          "warnings": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Human-readable reasons (no stable wording, do not parse)."
+          },
+          "debug": {
+            "type": "object",
+            "description": "Only present with `?debug=true`. Unstable, for troubleshooting.",
+            "properties": {
+              "lines": { "type": "array", "items": { "type": "string" }, "description": "Text lines rebuilt from the PDF." }
+            }
+          }
+        }
+      },
+      "TrainJourney": {
+        "type": "object",
+        "required": ["from", "to", "departure", "return", "amount"],
+        "properties": {
+          "from": { "type": ["string", "null"], "description": "Departure station of the outbound leg.", "examples": ["Nantes"] },
+          "to": { "type": ["string", "null"], "description": "Arrival station of the outbound leg (the return leg goes the other way). `null` when the stations could not be split.", "examples": ["Paris Montparnasse"] },
+          "departure": { "type": "string", "format": "date-time", "description": "Outbound departure, local time, no offset.", "examples": ["2026-09-17T08:04:00"] },
+          "return": { "type": ["string", "null"], "format": "date-time", "description": "Return departure, local time, no offset. `null` for a one-way trip.", "examples": ["2026-09-18T16:39:00"] },
+          "amount": { "type": ["number", "null"], "description": "Price of this trip in EUR. `null` when it cannot be attributed.", "examples": [114.50] }
         }
       },
       "Error": {

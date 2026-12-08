@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Tesseract" />
+    <PackageReference Include="UglyToad.PdfPig" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Options" />
   </ItemGroup>

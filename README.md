@@ -115,7 +115,7 @@ server App Service from the `ocrMealReceiptUrl` and `ocrFunctionKey` variables o
 `voyagevoyage-deployment` group (mark the key as secret). An empty or undefined URL turns
 the check off.
 
-The function listens on port 7138 (`POST /api/receipts/meal`). Setting the
+The function listens on port 7138 (`POST /api/receipts/meal`, `POST /api/receipts/train`). Setting the
 variable on a non-Windows host makes the AppHost fail with an explicit error.
 Standalone: `dotnet test ocr/VoyageOcr.slnx`, or `func start` from
 `ocr/src/VoyageOcr.Functions/` (use `func start --port 7138` to match the `.http` file; plain `func start` uses 7071). The deployment
