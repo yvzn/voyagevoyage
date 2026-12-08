@@ -7,6 +7,9 @@
 @host = http://localhost:7138
 @functionKey = local
 
+### Health check -> 200 Healthy
+GET {{host}}/api/Health
+
 ### Meal receipt (PNG) -> 2026-09-17 / 15.00
 POST {{host}}/api/receipts/meal
 Content-Type: image/png
