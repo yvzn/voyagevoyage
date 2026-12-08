@@ -102,7 +102,7 @@
           "date": {
             "type": ["string", "null"],
             "format": "date",
-            "description": "Receipt date (no time). `null` when no plausible date was found.",
+            "description": "Receipt date (no time). `null` when no date was found. Future dates are ignored (treated as OCR misreads). A date older than the configured maximum age (default 365 days) is still returned, but with `dateConfidence` below the review threshold, `needsReview: true` and a warning.",
             "examples": ["2026-09-17"]
           },
           "amount": {
@@ -138,7 +138,8 @@
                 "value": { "type": "string", "format": "date" },
                 "score": { "type": "integer" },
                 "occurrences": { "type": "integer" },
-                "line": { "type": "string" }
+                "line": { "type": "string" },
+                "tooOld": { "type": "boolean", "description": "Older than the configured maximum age." }
               }
             }
           },

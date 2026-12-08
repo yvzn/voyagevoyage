@@ -163,7 +163,7 @@ public class MealReceiptExtractorTests
     }
 
     [Fact]
-    public void Future_and_too_old_dates_are_ignored()
+    public void Future_dates_are_ignored_and_recent_date_beats_old_one()
     {
         // Today is 2026-10-01 in tests.
         var result = TestSupport.Extractor().Extract(OcrResult.FromText("""
@@ -174,6 +174,37 @@ public class MealReceiptExtractorTests
             """));
 
         Assert.Equal(new DateOnly(2026, 9, 5), result.Date);
+        Assert.True(result.DateConfidence >= 0.7);
+        Assert.DoesNotContain(result.Warnings, w => w.Contains("older than"));
+    }
+
+    [Fact]
+    public void Old_date_is_returned_but_flagged_for_review()
+    {
+        // Real receipt layout, printed 10 years before "today" (2026-10-01 in tests).
+        var result = TestSupport.Extractor().Extract(OcrResult.FromText("""
+            A LIVRER
+            LE 24/03/2016
+            A 17:56
+            MONTANT TOTAL : 58.10 €
+            A REGLER TTC : 58.10 €
+            24/03/2016 17:16:36
+            """));
+
+        Assert.Equal(new DateOnly(2016, 3, 24), result.Date);
+        Assert.Equal(58.10m, result.Amount);
+        Assert.True(result.NeedsReview);
+        Assert.True(result.DateConfidence < 0.7);
+        Assert.Contains("Date 2016-03-24 is older than 365 days", result.Warnings);
+    }
+
+    [Fact]
+    public void Old_date_still_forces_review_with_low_threshold()
+    {
+        var result = TestSupport.Extractor(new() { ReviewThreshold = 0.3 })
+            .Extract(OcrResult.FromText("24/03/2016 17:16\nTOTAL 10,00"));
+
+        Assert.True(result.NeedsReview);
     }
 
     [Fact]

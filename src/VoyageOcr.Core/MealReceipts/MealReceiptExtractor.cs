@@ -34,24 +34,42 @@ public sealed class MealReceiptExtractor(TimeProvider timeProvider, IOptions<Mea
         };
     }
 
-    private static (DateOnly?, double) PickDate(IReadOnlyList<DateCandidate> dates, List<string> warnings)
+    private (DateOnly?, double) PickDate(IReadOnlyList<DateCandidate> all, List<string> warnings)
     {
-        if (dates.Count == 0)
+        if (all.Count == 0)
         {
             warnings.Add("No date found");
             return (null, 0);
         }
 
+        // Recent dates win; old ones ("client since 2019") only matter when nothing recent was found.
+        var recent = all.Where(d => !d.TooOld).ToList();
+        var dates = recent.Count > 0 ? recent : all;
         var best = dates[0];
-        if (dates.Count == 1)
-            return (best.Value, best.Score >= 3 ? 0.95 : 0.85);
 
-        // Several distinct dates: confidence = share of the best one.
-        var total = dates.Sum(d => Math.Max(d.Score, 0));
-        var share = total == 0 ? 0 : (double)best.Score / total;
-        if (dates[1].Score == best.Score)
-            warnings.Add($"Ambiguous date: {best.Value:yyyy-MM-dd} vs {dates[1].Value:yyyy-MM-dd}");
-        return (best.Value, Math.Clamp(share, 0, 0.9));
+        double confidence;
+        if (dates.Count == 1)
+        {
+            confidence = best.Score >= 3 ? 0.95 : 0.85;
+        }
+        else
+        {
+            // Several distinct dates: confidence = share of the best one.
+            var total = dates.Sum(d => Math.Max(d.Score, 0));
+            confidence = Math.Clamp(total == 0 ? 0 : (double)best.Score / total, 0, 0.9);
+            if (dates[1].Score == best.Score)
+                warnings.Add($"Ambiguous date: {best.Value:yyyy-MM-dd} vs {dates[1].Value:yyyy-MM-dd}");
+        }
+
+        if (best.TooOld)
+        {
+            // Likely real but suspicious for an expense claim (or a misread year): return it, force review.
+            warnings.Add($"Date {best.Value:yyyy-MM-dd} is older than {_options.MaxReceiptAgeDays} days");
+            // Stay below the review threshold whatever it is configured to.
+            confidence = Math.Min(confidence, Math.Max(0, Math.Min(0.5, _options.ReviewThreshold - 0.01)));
+        }
+
+        return (best.Value, confidence);
     }
 
     private (decimal?, double) PickAmount(IReadOnlyList<AmountCandidate> amounts, List<string> warnings)

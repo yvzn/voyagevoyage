@@ -27,9 +27,10 @@ internal static partial class DateFinder
 
             foreach (var date in Parse(line, upper))
             {
-                if (date > maxDate || date < minDate)
+                // Future dates are almost always OCR misreads ("2076"): drop them.
+                if (date > maxDate)
                 {
-                    warnings.Add($"Ignored implausible date {date:yyyy-MM-dd} in \"{line}\"");
+                    warnings.Add($"Ignored future date {date:yyyy-MM-dd} in \"{line}\"");
                     continue;
                 }
                 hits.Add((date, 1 + lineBonus, line));
@@ -42,9 +43,11 @@ internal static partial class DateFinder
             {
                 var best = g.MaxBy(h => h.Score);
                 // Repeated date adds weight (receipts often print it at top and bottom).
-                return new DateCandidate(g.Key, best.Score + (g.Count() - 1), g.Count(), best.Line);
+                // Old dates are kept (they may be real) but marked, and ranked after recent ones.
+                return new DateCandidate(g.Key, best.Score + (g.Count() - 1), g.Count(), best.Line, TooOld: g.Key < minDate);
             })
-            .OrderByDescending(c => c.Score)
+            .OrderBy(c => c.TooOld)
+            .ThenByDescending(c => c.Score)
             .ThenByDescending(c => c.Value)
             .ToList();
     }

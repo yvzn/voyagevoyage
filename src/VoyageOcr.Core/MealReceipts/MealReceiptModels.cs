@@ -4,7 +4,7 @@ namespace VoyageOcr.Core.MealReceipts;
 
 public sealed class MealReceiptOptions
 {
-    /// <summary>Receipts older than this are treated as implausible dates.</summary>
+    /// <summary>Dates older than this are still returned, but with low confidence (needsReview) and a warning.</summary>
     public int MaxReceiptAgeDays { get; set; } = 365;
 
     /// <summary>Amounts above this are kept but flagged for review.</summary>
@@ -40,6 +40,7 @@ public sealed record MealReceiptDebug(
     IReadOnlyList<DateCandidate> DateCandidates,
     IReadOnlyList<AmountCandidate> AmountCandidates);
 
-public sealed record DateCandidate(DateOnly Value, int Score, int Occurrences, string Line);
+/// <param name="TooOld">Older than <see cref="MealReceiptOptions.MaxReceiptAgeDays"/>: kept, but forces review if chosen.</param>
+public sealed record DateCandidate(DateOnly Value, int Score, int Occurrences, string Line, bool TooOld = false);
 
 public sealed record AmountCandidate(decimal Value, int Score, int Occurrences, string Line, IReadOnlyList<string> Reasons);
