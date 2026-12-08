@@ -6,7 +6,7 @@
     "description": "Extracts data from business trip documents with local OCR (Tesseract). No external AI service.\n\nEvery field comes with a confidence (0-1). When any confidence is below the configured threshold (default 0.7), `needsReview` is `true`: the values are a best guess and a human should check them. A receipt that needs review is still a successful call (HTTP 200)."
   },
   "servers": [
-    { "url": "http://localhost:7071/api", "description": "Local (func start)" }
+    { "url": "http://localhost:7138/api", "description": "Local (Aspire AppHost or func start --port 7138)" }
   ],
   "security": [
     { "functionKeyHeader": [] },

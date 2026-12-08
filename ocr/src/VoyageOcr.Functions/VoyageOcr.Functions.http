@@ -1,9 +1,10 @@
 # Manual tests for the VoyageOcr Function App.
 # Works with Visual Studio, Rider and VS Code (REST Client extension).
-# Start the host first: `func start` in src/VoyageOcr.Functions (default port 7071).
+# Start the host first: via the Aspire AppHost (VOYAGEVOYAGE_OCR=1, port 7138) or
+# `func start --port 7138` in src/VoyageOcr.Functions (plain `func start` uses 7071).
 # Function keys are not enforced locally; for Azure set @host and @functionKey.
 
-@host = http://localhost:7071
+@host = http://localhost:7138
 @functionKey = local
 
 ### Meal receipt (PNG) -> 2026-09-17 / 15.00
