@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using VoyageOcr.Core.Pdf;
 
 namespace VoyageOcr.Core.TrainReceipts;
 
@@ -62,51 +63,22 @@ public sealed partial class TrainReceiptExtractor
 
     // ---- lines -------------------------------------------------------------------------------------------
 
-    private sealed record Line(int Page, double Bottom, IReadOnlyList<PdfWord> Words)
-    {
-        public string Text { get; } = string.Join(' ', Words.Select(w => w.Text));
-
-        /// <summary>Reading order across pages: page first, then top to bottom.</summary>
-        public double Order => Page * 100_000 - Bottom;
-    }
-
     /// <summary>
     /// Groups words into lines: full-width lines (headings, totals) and the same words split into the left
     /// (journeys) and right (prices) halves of the page, so a price never merges into a journey line.
     /// </summary>
-    private static (List<Line> All, List<Line> Left, List<Line> Right) BuildLines(PdfText pdf)
+    private static (List<PdfLine> All, List<PdfLine> Left, List<PdfLine> Right) BuildLines(PdfText pdf)
     {
         bool IsLeft(PdfWord w) => w.Left < (pdf.PageWidths.TryGetValue(w.Page, out var width) ? width : 595) / 2;
 
         return (Group(pdf.Words), Group(pdf.Words.Where(IsLeft)), Group(pdf.Words.Where(w => !IsLeft(w))));
 
-        static List<Line> Group(IEnumerable<PdfWord> words)
-        {
-            var lines = new List<Line>();
-            foreach (var page in words.GroupBy(w => w.Page))
-            {
-                var current = new List<PdfWord>();
-                foreach (var word in page.OrderByDescending(w => w.Bottom).ThenBy(w => w.Left))
-                {
-                    if (current.Count > 0 && Math.Abs(current[0].Bottom - word.Bottom) > LineTolerance)
-                    {
-                        lines.Add(ToLine(current));
-                        current = [];
-                    }
-                    current.Add(word);
-                }
-                if (current.Count > 0) lines.Add(ToLine(current));
-            }
-            return lines.OrderBy(l => l.Order).ToList();
-        }
-
-        static Line ToLine(List<PdfWord> words) =>
-            new(words[0].Page, words.Max(w => w.Bottom), words.OrderBy(w => w.Left).ToList());
+        static List<PdfLine> Group(IEnumerable<PdfWord> words) => PdfLine.Group(words, LineTolerance);
     }
 
     // ---- total and section ---------------------------------------------------------------------------------
 
-    private static decimal? FindTotal(IEnumerable<Line> lines, List<string> warnings)
+    private static decimal? FindTotal(IEnumerable<PdfLine> lines, List<string> warnings)
     {
         foreach (var line in lines)
         {
@@ -119,7 +91,7 @@ public sealed partial class TrainReceiptExtractor
     }
 
     /// <summary>Order range of "Détail des achats" (exclusive bounds). Whole document when the heading is missing.</summary>
-    private static (double Start, double End) FindPurchaseSection(List<Line> ordered, List<string> warnings)
+    private static (double Start, double End) FindPurchaseSection(List<PdfLine> ordered, List<string> warnings)
     {
         var startLine = ordered.FirstOrDefault(l => PurchaseHeadingRegex().IsMatch(l.Text));
         if (startLine is null)
@@ -134,9 +106,9 @@ public sealed partial class TrainReceiptExtractor
 
     // ---- journeys ------------------------------------------------------------------------------------------
 
-    private sealed class Block(Line header, double start)
+    private sealed class Block(PdfLine header, double start)
     {
-        public Line Header { get; } = header;
+        public PdfLine Header { get; } = header;
 
         /// <summary>Order of the block's first line: amounts at or below this belong to it (until the next block).</summary>
         public double Start { get; } = start;
@@ -149,10 +121,10 @@ public sealed partial class TrainReceiptExtractor
     /// A block starts at a station header: the first digit-free, non "Voyageur" line after the previous leg
     /// (preferring one whose words show the gap left by the arrow). Legs then attach to the current block.
     /// </summary>
-    private static List<Block> FindBlocks(IEnumerable<Line> lines, List<string> warnings)
+    private static List<Block> FindBlocks(IEnumerable<PdfLine> lines, List<string> warnings)
     {
         var blocks = new List<Block>();
-        var candidates = new List<Line>();
+        var candidates = new List<PdfLine>();
         string? from = null, to = null;
 
         foreach (var line in lines)
@@ -203,7 +175,7 @@ public sealed partial class TrainReceiptExtractor
     }
 
     /// <summary>Splits "Nantes  Paris Montparnasse" at the widest gap between words (or an explicit arrow).</summary>
-    private static (string? From, string? To) SplitStations(Line header)
+    private static (string? From, string? To) SplitStations(PdfLine header)
     {
         var words = header.Words;
         var arrow = words.ToList().FindIndex(w => w.Text is "→" or "->" or ">" or "›" or "-");
@@ -228,7 +200,7 @@ public sealed partial class TrainReceiptExtractor
     /// Each right-column price belongs to the block it vertically falls into. One journey in the block: prices
     /// add up (e.g. outbound and return booked under two references). Several journeys: one price each, in order.
     /// </summary>
-    private static void AttachAmounts(List<Block> blocks, IEnumerable<Line> right, List<string> warnings)
+    private static void AttachAmounts(List<Block> blocks, IEnumerable<PdfLine> right, List<string> warnings)
     {
         foreach (var line in right)
         {

@@ -1,3 +1,5 @@
+using VoyageOcr.Core.Pdf;
+
 namespace VoyageOcr.Core.TrainReceipts;
 
 /// <summary>PDF bytes -> text layer -> extraction. No OCR: SNCF Connect receipts are digital PDFs.</summary>
