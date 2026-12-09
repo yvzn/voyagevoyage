@@ -66,3 +66,11 @@ Content-Type: application/pdf
 x-functions-key: {{functionKey}}
 
 not a pdf
+
+### Hotel receipt / invoice (PDF) -> check-in, check-out, total
+# Real invoices hold personal data and are not committed: point this at a local copy.
+POST {{host}}/api/receipts/hotel?debug=true
+Content-Type: application/pdf
+x-functions-key: {{functionKey}}
+
+< ../../test/samples/private/hotel/invoice.pdf

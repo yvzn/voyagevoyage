@@ -1,6 +1,6 @@
 using UglyToad.PdfPig;
 
-namespace VoyageOcr.Core.TrainReceipts;
+namespace VoyageOcr.Core.Pdf;
 
 /// <summary>Reads the text layer of a digital PDF (no OCR). Scanned PDFs yield no words.</summary>
 public static class PdfTextReader

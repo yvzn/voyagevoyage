@@ -96,7 +96,7 @@ aspire run
 
 When the OCR is started this way, the AppHost also sets `Ocr__BaseUrl`
 (`http://localhost:7138/api`) on the server, which turns on the receipt cross-checks; the
-server adds each endpoint path (`receipts/meal`, `receipts/train`) to it. Meal: after a PNG/JPEG receipt is added to
+server adds each endpoint path (`receipts/meal`, `receipts/train`, `receipts/hotel`) to it. Meal: after a PNG/JPEG receipt is added to
 a meal expense, the server reads it and, if the date or amount read with high confidence
 (per-user "Reading confidence" on the settings page, default 80%) differs from the expense, the expense page shows
 the difference and asks the user to check. The receipt is always saved; OCR errors or
@@ -108,6 +108,12 @@ outbound or return date of one journey and its amount is that journey's price, o
 date is any journey date and its amount is the order total. Otherwise the warning shows
 the closest journey. Journey prices are ignored when the receipt needs review (prices that
 cannot be attributed or do not add up to the total).
+
+Hotel: the same for a PDF receipt added to a hotel expense (hotel invoice or booking site
+receipt such as Expedia or Hotels.com, read from the PDF text layer, so no confidence
+threshold). The expense date matches any day from check-in to check-out (both included),
+and its amount is compared with the receipt total incl. taxes (tourist tax paid on site
+included). Otherwise the warning shows the check-in date and the total.
 
 To use a deployed OCR function instead (any OS, no local Tesseract), leave
 `VOYAGEVOYAGE_OCR` unset and point the AppHost at it:
@@ -123,7 +129,7 @@ App Service from the `ocrBaseUrl` and `ocrFunctionKey` variables of the
 `voyagevoyage-deployment` group (mark the key as secret). An empty or undefined base URL
 turns every OCR check off.
 
-The function listens on port 7138 (`POST /api/receipts/meal`, `POST /api/receipts/train`). Setting the
+The function listens on port 7138 (`POST /api/receipts/meal`, `POST /api/receipts/train`, `POST /api/receipts/hotel`). Setting the
 variable on a non-Windows host makes the AppHost fail with an explicit error.
 Standalone: `dotnet test ocr/VoyageOcr.slnx`, or `func start` from
 `ocr/src/VoyageOcr.Functions/` (use `func start --port 7138` to match the `.http` file; plain `func start` uses 7071). The deployment

@@ -16,6 +16,7 @@ builder.Services
 
 builder.Services.AddMealReceiptOcr();
 builder.Services.AddTrainReceiptPdf();
+builder.Services.AddHotelReceiptPdf();
 builder.Services.Configure<TesseractOcrOptions>(builder.Configuration.GetSection("Tesseract"));
 builder.Services.Configure<MealReceiptOptions>(builder.Configuration.GetSection("MealReceipt"));
 

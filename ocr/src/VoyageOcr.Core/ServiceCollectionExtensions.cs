@@ -1,3 +1,4 @@
+using VoyageOcr.Core.HotelReceipts;
 using VoyageOcr.Core.MealReceipts;
 using VoyageOcr.Core.Ocr;
 using VoyageOcr.Core.TrainReceipts;
@@ -25,6 +26,14 @@ public static class ServiceCollectionExtensions
     {
         services.TryAddSingleton<TrainReceiptExtractor>();
         services.TryAddSingleton<TrainReceiptReader>();
+        return services;
+    }
+
+    /// <summary>Registers the hotel receipt / invoice (PDF) reader. Text layer only, no OCR.</summary>
+    public static IServiceCollection AddHotelReceiptPdf(this IServiceCollection services)
+    {
+        services.TryAddSingleton<HotelReceiptExtractor>();
+        services.TryAddSingleton<HotelReceiptReader>();
         return services;
     }
 }
