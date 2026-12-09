@@ -115,12 +115,12 @@ if (ocrEnabled === '1' || ocrEnabled === 'true') {
     }
     await builder.addDotnetProject('ocr', '../ocr/src/VoyageOcr.Functions/VoyageOcr.Functions.csproj')
         .waitFor(azurite);
-    // Turns on the meal receipt cross-check in the server (no function key needed locally).
-    await server.withEnvironment('Ocr__MealReceiptUrl', 'http://localhost:7138/api/receipts/meal');
+    // Turns on the receipt cross-checks in the server (no function key needed locally).
+    await server.withEnvironment('Ocr__BaseUrl', 'http://localhost:7138/api');
 } else if (process.env.VOYAGEVOYAGE_OCR_URL) {
     // Or use a deployed OCR function (works on any OS): set VOYAGEVOYAGE_OCR_URL to its
-    // .../api/receipts/meal endpoint and VOYAGEVOYAGE_OCR_KEY to its function key.
-    await server.withEnvironment('Ocr__MealReceiptUrl', process.env.VOYAGEVOYAGE_OCR_URL)
+    // API base URL (https://<ocr-app>.azurewebsites.net/api) and VOYAGEVOYAGE_OCR_KEY to its function key.
+    await server.withEnvironment('Ocr__BaseUrl', process.env.VOYAGEVOYAGE_OCR_URL)
         .withEnvironment('Ocr__FunctionKey', process.env.VOYAGEVOYAGE_OCR_KEY ?? '');
 }
 

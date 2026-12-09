@@ -38,7 +38,7 @@ public class Receipt
     public DateTimeOffset UploadedAt { get; set; }
 
     /// <summary>
-    /// OCR cross-check result, only set in the upload response of a meal receipt that
+    /// OCR cross-check result, only set in the upload response of a meal or train receipt that
     /// does not match its expense. Not persisted; omitted from JSON when null.
     /// </summary>
     [NotMapped]

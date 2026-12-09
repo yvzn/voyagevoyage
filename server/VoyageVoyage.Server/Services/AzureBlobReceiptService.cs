@@ -17,7 +17,7 @@ public class AzureBlobReceiptService(
     BlobServiceClient blobServiceClient,
     ICurrentUserService currentUserService,
     ITripAnalysisQueue tripAnalysisQueue,
-    IMealReceiptOcrCheckService mealReceiptOcrCheckService) : IReceiptService
+    IEnumerable<IReceiptOcrCheckService> receiptOcrCheckServices) : IReceiptService
 {
     private const string ContainerName = "receipts";
 
@@ -56,7 +56,13 @@ public class AzureBlobReceiptService(
         tripAnalysisQueue.Enqueue(userId, expense.TripId);
 
         // Saved first: the OCR cross-check only informs the user, it never blocks the upload.
-        receipt.OcrCheck = await mealReceiptOcrCheckService.CheckAsync(expense, file, receipt.ContentType);
+        // Each check handles one expense category and returns null for the others.
+        foreach (var ocrCheckService in receiptOcrCheckServices)
+        {
+            receipt.OcrCheck = await ocrCheckService.CheckAsync(expense, file, receipt.ContentType);
+            if (receipt.OcrCheck is not null)
+                break;
+        }
         return receipt;
     }
 

@@ -12,7 +12,8 @@ namespace VoyageVoyage.Server.Tests.Services;
 
 public class MealReceiptOcrCheckServiceTests
 {
-    private const string OcrUrl = "http://ocr.example/api/receipts/meal";
+    private const string OcrBaseUrl = "http://ocr.example/api";
+    private const string OcrEndpoint = OcrBaseUrl + "/receipts/meal";
 
     private static readonly Expense MealExpense = new()
     {
@@ -37,7 +38,7 @@ public class MealReceiptOcrCheckServiceTests
         Assert.Equal("24.50", mismatch.ExpenseValue);
         Assert.Equal("42.50", mismatch.ReceiptValue);
 
-        Assert.Equal(OcrUrl, handler.Request!.RequestUri!.ToString());
+        Assert.Equal(OcrEndpoint, handler.Request!.RequestUri!.ToString());
         Assert.Equal("image/jpeg", handler.Request.Content!.Headers.ContentType!.MediaType);
         Assert.Equal("secret", handler.Request.Headers.GetValues("x-functions-key").Single());
     }
@@ -69,9 +70,9 @@ public class MealReceiptOcrCheckServiceTests
 
     [Theory]
     [InlineData("", ExpenseCategory.Meal, "image/jpeg")] // OCR not configured
-    [InlineData("$(ocrMealReceiptUrl)", ExpenseCategory.Meal, "image/jpeg")] // undefined pipeline variable
-    [InlineData(OcrUrl, ExpenseCategory.Hotel, "image/jpeg")] // not a meal
-    [InlineData(OcrUrl, ExpenseCategory.Meal, "application/pdf")] // OCR reads images only
+    [InlineData("$(ocrBaseUrl)", ExpenseCategory.Meal, "image/jpeg")] // undefined pipeline variable
+    [InlineData(OcrBaseUrl, ExpenseCategory.Hotel, "image/jpeg")] // not a meal
+    [InlineData(OcrBaseUrl, ExpenseCategory.Meal, "application/pdf")] // OCR reads images only
     public async Task CheckAsync_SkipsOcrWhenNotApplicable(string url, ExpenseCategory category, string contentType)
     {
         var handler = new StubHandler(HttpStatusCode.OK, "{}");
@@ -129,9 +130,9 @@ public class MealReceiptOcrCheckServiceTests
     }
 
     private static MealReceiptOcrCheckService CreateService(
-        StubHandler handler, string url = OcrUrl, string functionKey = "", TravelConstraints? constraints = null)
+        StubHandler handler, string url = OcrBaseUrl, string functionKey = "", TravelConstraints? constraints = null)
     {
-        var options = Options.Create(new MealReceiptOcrOptions { MealReceiptUrl = url, FunctionKey = functionKey });
+        var options = Options.Create(new ReceiptOcrOptions { BaseUrl = url, FunctionKey = functionKey });
         var constraintsService = Substitute.For<ITravelConstraintsService>();
         constraintsService.GetAsync().Returns(constraints);
         return new MealReceiptOcrCheckService(
