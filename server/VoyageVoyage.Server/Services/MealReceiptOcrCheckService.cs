@@ -1,32 +1,18 @@
 using System.Globalization;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Extensions.Options;
 using VoyageVoyage.Server.Models;
 
 namespace VoyageVoyage.Server.Services;
 
 /// <summary>
-/// Cross-checks a meal receipt against its saved expense using the optional OCR function.
+/// Cross-checks a meal receipt (PNG/JPEG) against its expense. Only fields read with at least
+/// the user's OCR confidence threshold (TravelConstraints.OcrConfidenceThresholdPercent) are compared.
 /// </summary>
-public interface IMealReceiptOcrCheckService
-{
-    /// <summary>
-    /// Returns the differences between the expense and the receipt for fields read with at
-    /// least the user's OCR confidence threshold (TravelConstraints.OcrConfidenceThresholdPercent),
-    /// or null when there is nothing to report: OCR disabled, not a meal, unsupported file
-    /// type (only PNG/JPEG), OCR error or timeout, low confidence, or values match.
-    /// Never throws for OCR problems: the check must not break the upload.
-    /// </summary>
-    Task<ReceiptOcrCheck?> CheckAsync(Expense expense, IFormFile file, string contentType, CancellationToken cancellationToken = default);
-}
-
 public sealed class MealReceiptOcrCheckService(
     HttpClient httpClient,
-    IOptions<MealReceiptOcrOptions> options,
+    IOptions<ReceiptOcrOptions> options,
     ITravelConstraintsService travelConstraintsService,
-    ILogger<MealReceiptOcrCheckService> logger) : IMealReceiptOcrCheckService
+    ILogger<MealReceiptOcrCheckService> logger) : IReceiptOcrCheckService
 {
     private static readonly HashSet<string> SupportedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -34,47 +20,15 @@ public sealed class MealReceiptOcrCheckService(
         "image/png",
     };
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
-    private readonly MealReceiptOcrOptions settings = options.Value;
+    private readonly ReceiptOcrOptions settings = options.Value;
 
     public async Task<ReceiptOcrCheck?> CheckAsync(Expense expense, IFormFile file, string contentType, CancellationToken cancellationToken = default)
     {
         if (!settings.IsEnabled || expense.Category != ExpenseCategory.Meal || !SupportedContentTypes.Contains(contentType))
             return null;
 
-        MealReceiptOcrResult? result;
-        try
-        {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(settings.TimeoutSeconds));
-
-            await using var stream = file.OpenReadStream();
-            using var request = new HttpRequestMessage(HttpMethod.Post, settings.MealReceiptUrl)
-            {
-                Content = new StreamContent(stream),
-            };
-            request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-            if (!string.IsNullOrWhiteSpace(settings.FunctionKey))
-                request.Headers.Add("x-functions-key", settings.FunctionKey);
-
-            using var response = await httpClient.SendAsync(request, timeout.Token);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Meal receipt OCR returned {StatusCode} for expense {ExpenseId}", (int)response.StatusCode, expense.Id);
-                return null;
-            }
-
-            result = await response.Content.ReadFromJsonAsync<MealReceiptOcrResult>(JsonOptions, timeout.Token);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
-        {
-            if (cancellationToken.IsCancellationRequested)
-                throw;
-            logger.LogWarning(ex, "Meal receipt OCR failed for expense {ExpenseId}; skipping the check", expense.Id);
-            return null;
-        }
-
+        var result = await ReceiptOcrFunction.PostAsync<MealReceiptOcrResult>(
+            httpClient, settings, settings.GetEndpoint(ReceiptOcrOptions.MealReceiptPath), expense, file, contentType, logger, cancellationToken);
         if (result is null)
             return null;
 

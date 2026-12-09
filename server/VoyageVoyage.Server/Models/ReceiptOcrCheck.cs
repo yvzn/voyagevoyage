@@ -1,8 +1,8 @@
 namespace VoyageVoyage.Server.Models;
 
 /// <summary>
-/// Result of cross-checking an uploaded meal receipt against its expense with OCR.
-/// Only returned (on upload) when the OCR read a value with high confidence that differs
+/// Result of cross-checking an uploaded meal or train receipt against its expense with OCR.
+/// Only returned (on upload) when the receipt reliably shows a value that differs
 /// from what the user entered. Not persisted.
 /// </summary>
 public sealed record ReceiptOcrCheck(IReadOnlyList<ReceiptOcrMismatch> Mismatches);

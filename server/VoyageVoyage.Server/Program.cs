@@ -76,9 +76,12 @@ if (string.IsNullOrEmpty(azureStorageConnectionString))
 builder.Services.AddSingleton(new BlobServiceClient(azureStorageConnectionString));
 builder.Services.AddScoped<IReceiptService, AzureBlobReceiptService>();
 
-// Optional meal receipt OCR cross-check: disabled when Ocr:MealReceiptUrl is empty.
-builder.Services.Configure<MealReceiptOcrOptions>(builder.Configuration.GetSection(MealReceiptOcrOptions.SectionName));
-builder.Services.AddHttpClient<IMealReceiptOcrCheckService, MealReceiptOcrCheckService>();
+// Optional receipt OCR cross-checks: all disabled when Ocr:BaseUrl is empty.
+builder.Services.Configure<ReceiptOcrOptions>(builder.Configuration.GetSection(ReceiptOcrOptions.SectionName));
+builder.Services.AddHttpClient<MealReceiptOcrCheckService>();
+builder.Services.AddHttpClient<TrainReceiptOcrCheckService>();
+builder.Services.AddTransient<IReceiptOcrCheckService>(sp => sp.GetRequiredService<MealReceiptOcrCheckService>());
+builder.Services.AddTransient<IReceiptOcrCheckService>(sp => sp.GetRequiredService<TrainReceiptOcrCheckService>());
 builder.Services.AddScoped<IBookingConfirmationService, AzureBlobBookingConfirmationService>();
 builder.Services.AddScoped<IBookingConfirmationParserService, BookingConfirmationParserService>();
 

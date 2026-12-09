@@ -94,26 +94,34 @@ $env:VOYAGEVOYAGE_OCR = "1"
 aspire run
 ```
 
-When the OCR is started this way, the AppHost also sets `Ocr__MealReceiptUrl` on the
-server, which turns on the meal receipt cross-check: after a PNG/JPEG receipt is added to
+When the OCR is started this way, the AppHost also sets `Ocr__BaseUrl`
+(`http://localhost:7138/api`) on the server, which turns on the receipt cross-checks; the
+server adds each endpoint path (`receipts/meal`, `receipts/train`) to it. Meal: after a PNG/JPEG receipt is added to
 a meal expense, the server reads it and, if the date or amount read with high confidence
 (per-user "Reading confidence" on the settings page, default 80%) differs from the expense, the expense page shows
 the difference and asks the user to check. The receipt is always saved; OCR errors or
 timeouts (`Ocr:TimeoutSeconds`) are ignored.
 
+Train: the same for a PDF receipt added to a train expense (SNCF Connect "Justificatif d'achat", read from the PDF text layer, so no confidence
+threshold). A receipt can hold several journeys: the expense matches if its date is the
+outbound or return date of one journey and its amount is that journey's price, or if its
+date is any journey date and its amount is the order total. Otherwise the warning shows
+the closest journey. Journey prices are ignored when the receipt needs review (prices that
+cannot be attributed or do not add up to the total).
+
 To use a deployed OCR function instead (any OS, no local Tesseract), leave
 `VOYAGEVOYAGE_OCR` unset and point the AppHost at it:
 
 ```powershell
-$env:VOYAGEVOYAGE_OCR_URL = "https://<ocr-app>.azurewebsites.net/api/receipts/meal"
+$env:VOYAGEVOYAGE_OCR_URL = "https://<ocr-app>.azurewebsites.net/api"
 $env:VOYAGEVOYAGE_OCR_KEY = "<function key>"
 aspire run
 ```
 
-In Azure, `azure-pipelines.yml` sets `Ocr__MealReceiptUrl` and `Ocr__FunctionKey` on the
-server App Service from the `ocrMealReceiptUrl` and `ocrFunctionKey` variables of the
-`voyagevoyage-deployment` group (mark the key as secret). An empty or undefined URL turns
-the check off.
+In Azure, `azure-pipelines.yml` sets `Ocr__BaseUrl` and `Ocr__FunctionKey` on the server
+App Service from the `ocrBaseUrl` and `ocrFunctionKey` variables of the
+`voyagevoyage-deployment` group (mark the key as secret). An empty or undefined base URL
+turns every OCR check off.
 
 The function listens on port 7138 (`POST /api/receipts/meal`, `POST /api/receipts/train`). Setting the
 variable on a non-Windows host makes the AppHost fail with an explicit error.
