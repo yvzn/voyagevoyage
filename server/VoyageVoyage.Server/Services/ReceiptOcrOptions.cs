@@ -14,6 +14,9 @@ public sealed class ReceiptOcrOptions
     /// <summary>Train receipt endpoint, relative to <see cref="BaseUrl"/>.</summary>
     public const string TrainReceiptPath = "receipts/train";
 
+    /// <summary>Hotel receipt / invoice endpoint, relative to <see cref="BaseUrl"/>.</summary>
+    public const string HotelReceiptPath = "receipts/hotel";
+
     /// <summary>Base URL of the OCR function app's API, e.g. http://localhost:7138/api.</summary>
     public string BaseUrl { get; set; } = string.Empty;
 

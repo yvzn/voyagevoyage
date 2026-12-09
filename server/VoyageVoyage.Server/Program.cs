@@ -80,8 +80,10 @@ builder.Services.AddScoped<IReceiptService, AzureBlobReceiptService>();
 builder.Services.Configure<ReceiptOcrOptions>(builder.Configuration.GetSection(ReceiptOcrOptions.SectionName));
 builder.Services.AddHttpClient<MealReceiptOcrCheckService>();
 builder.Services.AddHttpClient<TrainReceiptOcrCheckService>();
+builder.Services.AddHttpClient<HotelReceiptOcrCheckService>();
 builder.Services.AddTransient<IReceiptOcrCheckService>(sp => sp.GetRequiredService<MealReceiptOcrCheckService>());
 builder.Services.AddTransient<IReceiptOcrCheckService>(sp => sp.GetRequiredService<TrainReceiptOcrCheckService>());
+builder.Services.AddTransient<IReceiptOcrCheckService>(sp => sp.GetRequiredService<HotelReceiptOcrCheckService>());
 builder.Services.AddScoped<IBookingConfirmationService, AzureBlobBookingConfirmationService>();
 builder.Services.AddScoped<IBookingConfirmationParserService, BookingConfirmationParserService>();
 

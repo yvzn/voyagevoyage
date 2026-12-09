@@ -7,7 +7,7 @@ export interface Receipt {
   fileName: string;
   contentType: string;
   uploadedAt: string; // ISO 8601 timestamp
-  /** Only in the upload response of a meal or train receipt that does not match the expense. */
+  /** Only in the upload response of a meal, train or hotel receipt that does not match the expense. */
   ocrCheck?: ReceiptOcrCheck;
 }
 
