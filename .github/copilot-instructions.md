@@ -3,8 +3,8 @@
 ## Repo layout and ownership
 
 - `front/`: Angular 22 application (UI).
-- `server/`: ASP.NET Core Web API (`net10.0`).
-- `batch/`: Azure Functions isolated worker (`net10.0`, Functions v4).
+- `server/`: ASP.NET Core Web API (`net11.0`).
+- `batch/`: Azure Functions isolated worker (`net11.0`, Functions v4).
 - `docs/`: product constraints. Read before non-trivial changes:
   - `docs/FUNCTIONAL_DOCUMENTATION.md`
   - `docs/UX_GUIDELINES.md`

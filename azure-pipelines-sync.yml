@@ -26,10 +26,10 @@ jobs:
 - job: CI
   steps:
   - task: UseDotNet@2
-    displayName: Use .NET SDK 10.x
+    displayName: Use .NET SDK 11.x
     inputs:
       packageType: 'sdk'
-      version: '10.x'
+      version: '11.x'
   - task: DotNetCoreCLI@2
     inputs:
       command: 'build'
@@ -52,7 +52,7 @@ jobs:
       arguments: '--configuration Release'
   - task: PublishPipelineArtifact@1
     inputs:
-      targetPath: 'sync/src/bin/Release/net10.0/$(buildPlatform)/publish.zip'
+      targetPath: 'sync/src/bin/Release/net11.0/$(buildPlatform)/publish.zip'
       publishLocation: 'pipeline'
       artifact: 'sync'
 

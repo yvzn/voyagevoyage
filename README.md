@@ -27,7 +27,7 @@ db/         Scripts and data for local database emulator / storage emulator
 ## Prerequisites
 
 - [Node.js](https://nodejs.org/) 24 or later
-- [.NET SDK](https://dotnet.microsoft.com/download) 10 or later
+- [.NET SDK](https://dotnet.microsoft.com/download) 11 or later
 - A development PostgreSQL database (locally installed or provided by Docker via Aspire)
 - Azure Functions Core Tools (for running `batch/` and `sync/src/` locally)
 - Azure Storage emulator (locally installed or provided by Docker via Aspire) configured with `UseDevelopmentStorage=true`
