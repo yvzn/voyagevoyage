@@ -75,6 +75,7 @@ if (string.IsNullOrEmpty(azureStorageConnectionString))
 
 builder.Services.AddSingleton(new BlobServiceClient(azureStorageConnectionString));
 builder.Services.AddScoped<IReceiptService, AzureBlobReceiptService>();
+builder.Services.AddScoped<ReceiptHashBackfill>();
 
 // Optional receipt OCR cross-checks: all disabled when Ocr:BaseUrl is empty.
 builder.Services.Configure<ReceiptOcrOptions>(builder.Configuration.GetSection(ReceiptOcrOptions.SectionName));

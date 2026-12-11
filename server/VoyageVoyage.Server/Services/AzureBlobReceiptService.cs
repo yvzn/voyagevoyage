@@ -55,6 +55,9 @@ public class AzureBlobReceiptService(
         var receipt = await UploadAsync(userId, ReceiptLinkedEntityType.Expense, expenseId, file);
         tripAnalysisQueue.Enqueue(userId, expense.TripId);
 
+        // Duplicate warning only: the receipt is kept either way.
+        receipt.DuplicateCheck = await ReceiptDuplicateDetector.FindAsync(db, receipt);
+
         // Saved first: the OCR cross-check only informs the user, it never blocks the upload.
         // Each check handles one expense category and returns null for the others.
         foreach (var ocrCheckService in receiptOcrCheckServices)
@@ -139,6 +142,10 @@ public class AzureBlobReceiptService(
         var container = GetContainerClient();
         await container.CreateIfNotExistsAsync(PublicAccessType.None);
 
+        string contentHash;
+        await using (var hashStream = file.OpenReadStream())
+            contentHash = await ReceiptHash.ComputeAsync(hashStream);
+
         var blob = container.GetBlobClient(blobName);
         await using var stream = file.OpenReadStream();
         await blob.UploadAsync(stream, new BlobHttpHeaders { ContentType = contentType });
@@ -153,6 +160,7 @@ public class AzureBlobReceiptService(
             ContentType = contentType,
             BlobName = blobName,
             UploadedAt = uploadedAt,
+            ContentHash = contentHash,
         };
 
         db.Receipts.Add(receipt);

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VoyageVoyage.Server.Services;
 
 namespace VoyageVoyage.Server.Data;
 
@@ -52,5 +53,9 @@ public class DbInitializerHostedService(
         await db.Database.MigrateAsync(cancellationToken);
 
         logger.LogInformation("Database initialisation completed successfully.");
+
+        // Fill content hashes of receipts uploaded before duplicate detection existed.
+        // No-op once every receipt has a hash.
+        await scope.ServiceProvider.GetRequiredService<ReceiptHashBackfill>().RunAsync(cancellationToken);
     }
 }

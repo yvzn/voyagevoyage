@@ -92,6 +92,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         {
             entity.HasKey(r => r.Id);
             entity.HasIndex(r => r.UserId);
+            entity.Property(r => r.ContentHash).HasMaxLength(64);
+            // Not unique: duplicates are allowed, the upload only warns about them.
+            entity.HasIndex(r => new { r.UserId, r.ContentHash });
         });
 
         modelBuilder.Entity<BookingConfirmation>(entity =>

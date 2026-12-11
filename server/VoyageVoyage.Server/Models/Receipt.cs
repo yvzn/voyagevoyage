@@ -38,6 +38,21 @@ public class Receipt
     public DateTimeOffset UploadedAt { get; set; }
 
     /// <summary>
+    /// Lowercase hex SHA-256 of the file content, used to detect duplicate uploads.
+    /// Null for receipts uploaded before hashing existed, until the startup backfill fills it.
+    /// </summary>
+    [JsonIgnore]
+    public string? ContentHash { get; set; }
+
+    /// <summary>
+    /// Duplicate check result, only set in the upload response when the user already has a receipt
+    /// with the same content or file name. Not persisted; omitted from JSON when null.
+    /// </summary>
+    [NotMapped]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReceiptDuplicateCheck? DuplicateCheck { get; set; }
+
+    /// <summary>
     /// OCR cross-check result, only set in the upload response of a meal, train or hotel receipt that
     /// does not match its expense. Not persisted; omitted from JSON when null.
     /// </summary>

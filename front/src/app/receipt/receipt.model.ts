@@ -9,6 +9,25 @@ export interface Receipt {
   uploadedAt: string; // ISO 8601 timestamp
   /** Only in the upload response of a meal, train or hotel receipt that does not match the expense. */
   ocrCheck?: ReceiptOcrCheck;
+  /** Only in the upload response, when the user already has a receipt with the same content or file name. */
+  duplicateCheck?: ReceiptDuplicateCheck;
+}
+
+/** sameFile: identical content (even renamed); sameFileName: same name, different or unknown content. */
+export type ReceiptDuplicateReason = 'sameFile' | 'sameFileName';
+
+export interface ReceiptDuplicateMatch {
+  /** The existing receipt that matches. */
+  receiptId: string;
+  /** The expense the existing receipt is attached to. */
+  expenseId: string;
+  fileName: string;
+  uploadedAt: string; // ISO 8601 timestamp
+  reason: ReceiptDuplicateReason;
+}
+
+export interface ReceiptDuplicateCheck {
+  matches: ReceiptDuplicateMatch[];
 }
 
 export type ReceiptOcrField = 'date' | 'amount';
