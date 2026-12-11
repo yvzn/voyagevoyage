@@ -27,10 +27,10 @@ jobs:
 - job: CI
   steps:
   - task: UseDotNet@2
-    displayName: Use .NET SDK 10.x
+    displayName: Use .NET SDK 11.x
     inputs:
       packageType: 'sdk'
-      version: '10.x'
+      version: '11.x'
   # Publish must run before test: the test project restores without a runtime
   # identifier, which would overwrite obj/project.assets.json and drop the
   # win-x64 target needed by the Functions project.

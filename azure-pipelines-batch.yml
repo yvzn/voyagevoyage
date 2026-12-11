@@ -19,6 +19,11 @@ pool:
 jobs:
 - job: CI
   steps:
+  - task: UseDotNet@2
+    displayName: Use .NET SDK 11.x
+    inputs:
+      packageType: 'sdk'
+      version: '11.x'
   - task: DotNetCoreCLI@2
     inputs:
       command: 'build'
@@ -33,7 +38,7 @@ jobs:
       arguments: '--configuration Release -r $(buildPlatform) --no-self-contained --no-build'
   - task: PublishPipelineArtifact@1
     inputs:
-      targetPath: 'batch/bin/Release/net10.0/$(buildPlatform)/publish.zip'
+      targetPath: 'batch/bin/Release/net11.0/$(buildPlatform)/publish.zip'
       publishLocation: 'pipeline'
       artifact: 'batch'
 
