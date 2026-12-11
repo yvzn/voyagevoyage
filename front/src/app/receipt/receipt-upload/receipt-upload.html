@@ -124,6 +124,17 @@
               </div>
             </div>
 
+            <!-- Duplicate check: only shown when the user already has the same file or file name -->
+            @let duplicates = duplicateMatches(receipt);
+            @if (duplicates.length > 0 && pendingDeleteId() !== receipt.id) {
+              <app-receipt-duplicate-warning
+                [matches]="duplicates"
+                [currentExpenseId]="expenseId()"
+                (replaceReceipt)="requestDelete(receipt.id)"
+                (dismissed)="dismissDuplicateWarning(receipt.id)"
+              />
+            }
+
             <!-- OCR cross-check: only shown when the receipt does not match the expense -->
             @let mismatches = ocrMismatches(receipt);
             @if (mismatches.length > 0 && pendingDeleteId() !== receipt.id) {

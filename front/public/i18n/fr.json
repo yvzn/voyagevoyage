@@ -649,6 +649,19 @@
       "fixExpense": "Corriger la dépense",
       "replaceReceipt": "Remplacer le justificatif",
       "dismiss": "C'est correct"
+    },
+    "duplicateCheck": {
+      "title": "Vous avez peut-être déjà téléversé ce justificatif.",
+      "hint": "Vérifiez qu'il ne s'agit pas d'un doublon avant de soumettre la dépense.",
+      "reason": {
+        "sameFile": "fichier identique",
+        "sameFileName": "même nom de fichier"
+      },
+      "uploadedOn": "téléversé le {{date}}",
+      "sameExpense": "sur cette dépense",
+      "openExpense": "voir la dépense",
+      "removeReceipt": "Supprimer ce justificatif",
+      "dismiss": "Ce n'est pas un doublon"
     }
   },
   "bookingConfirmation": {

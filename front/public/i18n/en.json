@@ -649,6 +649,19 @@
       "fixExpense": "Fix the expense",
       "replaceReceipt": "Replace the receipt",
       "dismiss": "It's correct"
+    },
+    "duplicateCheck": {
+      "title": "You may have already uploaded this receipt.",
+      "hint": "Check it is not a duplicate before submitting the expense.",
+      "reason": {
+        "sameFile": "identical file",
+        "sameFileName": "same file name"
+      },
+      "uploadedOn": "uploaded on {{date}}",
+      "sameExpense": "on this expense",
+      "openExpense": "see the expense",
+      "removeReceipt": "Remove this receipt",
+      "dismiss": "It's not a duplicate"
     }
   },
   "bookingConfirmation": {

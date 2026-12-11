@@ -11,13 +11,14 @@ import {
 import { ReceiptService } from '../receipt.service';
 import { ReceiptPreviewComponent } from '../receipt-preview/receipt-preview';
 import { ReceiptOcrWarningComponent } from '../receipt-ocr-warning/receipt-ocr-warning';
-import { Receipt, ReceiptOcrMismatch } from '../receipt.model';
+import { ReceiptDuplicateWarningComponent } from '../receipt-duplicate-warning/receipt-duplicate-warning';
+import { Receipt, ReceiptDuplicateMatch, ReceiptOcrMismatch } from '../receipt.model';
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
 @Component({
   selector: 'app-receipt-upload',
   standalone: true,
-  imports: [TranslatePipe, ReceiptPreviewComponent, ReceiptOcrWarningComponent, LoadingSpinnerComponent],
+  imports: [TranslatePipe, ReceiptPreviewComponent, ReceiptOcrWarningComponent, ReceiptDuplicateWarningComponent, LoadingSpinnerComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './receipt-upload.html',
 })
@@ -60,6 +61,9 @@ export class ReceiptUploadComponent implements AfterViewInit {
   /** Receipts whose OCR mismatch warning the user has closed. */
   private readonly dismissedOcrWarnings = signal<ReadonlySet<string>>(new Set());
 
+  /** Receipts whose duplicate warning the user has closed. */
+  private readonly dismissedDuplicateWarnings = signal<ReadonlySet<string>>(new Set());
+
   constructor() {
     // Load receipts when the entity id becomes known
     effect(() => {
@@ -96,6 +100,16 @@ export class ReceiptUploadComponent implements AfterViewInit {
 
   protected dismissOcrWarning(id: string): void {
     this.dismissedOcrWarnings.update((ids) => new Set(ids).add(id));
+  }
+
+  /** Existing receipts that look like a duplicate of this one, or an empty list. */
+  protected duplicateMatches(receipt: Receipt): ReceiptDuplicateMatch[] {
+    if (this.dismissedDuplicateWarnings().has(receipt.id)) return [];
+    return receipt.duplicateCheck?.matches ?? [];
+  }
+
+  protected dismissDuplicateWarning(id: string): void {
+    this.dismissedDuplicateWarnings.update((ids) => new Set(ids).add(id));
   }
 
   protected onFixExpense(receiptId: string): void {

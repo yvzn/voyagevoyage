@@ -338,6 +338,10 @@ namespace VoyageVoyage.Server.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ContentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasColumnType("text");
@@ -363,6 +367,8 @@ namespace VoyageVoyage.Server.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ContentHash");
 
                     b.ToTable("Receipts");
                 });
