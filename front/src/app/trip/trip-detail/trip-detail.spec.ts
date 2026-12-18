@@ -52,7 +52,7 @@ const EN_TRANSLATIONS = {
     deleteError: 'An error occurred while deleting the trip. Please try again.',
     lifecycle: {
       upcoming: { title: 'Travel readiness', description: 'Check your travel arrangements before you leave.' },
-      inProgress: { title: 'Trip in progress', description: 'Your booking confirmations and itinerary are ready to review.' },
+      inProgress: { title: 'Trip in progress', description: 'Quickly access the travel details and confirmations you need during your trip.' },
       reconciliation: { title: 'Expense reconciliation', description: 'Review expected expenses and add anything still missing.' },
       completed: { title: 'Trip complete', description: 'All expected expenses are accounted for. This trip is ready to keep as a record.' },
       actionRequired: 'Action required',
@@ -386,6 +386,8 @@ describe('TripDetailComponent — trip found', () => {
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Expense reconciliation');
     expect(compiled.textContent).toContain('0 of 1 expected expenses accounted for');
     expect(compiled.textContent).toContain('1 expected expenses still need attention');
+    expect(compiled.textContent).toContain('Action required');
+    expect(compiled.textContent).toContain('Train');
     expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('2');
     expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
     expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
