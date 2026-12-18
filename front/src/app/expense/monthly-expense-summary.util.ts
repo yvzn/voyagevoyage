@@ -208,7 +208,9 @@ export function buildMonthlyExpenseSummary(
   trips: Trip[] = [],
   publicHolidays: PublicHoliday[] = [],
   personalLeaves: PersonalLeave[] = [],
+  today: Date = new Date(),
 ): MonthlyExpenseSummary {
+  const todayIso = dateToIso(today);
   expenses = excludeCancelledTripExpenses(expenses, trips);
   const totalDaysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const categoryTotals: Record<MonthlySummaryCategory, number> = {
@@ -308,7 +310,7 @@ export function buildMonthlyExpenseSummary(
       isDayOff: dayIsOff,
       statuses,
       needsExpenseReview:
-        dayExpenses.length === 0 && statuses.length === 0 && !dayIsOff && dayTotal === 0,
+        dayExpenses.length === 0 && statuses.length === 0 && !dayIsOff && isoDate <= todayIso,
       cells,
       dayTotal,
     });

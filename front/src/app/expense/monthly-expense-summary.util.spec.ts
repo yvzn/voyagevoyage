@@ -197,6 +197,27 @@ describe('buildMonthlyExpenseSummary', () => {
     expect(byDate.get('2026-02-01')?.needsExpenseReview).toBe(false);
   });
 
+  it('does not flag future days for review', () => {
+    const today = new Date(2026, 1, 10);
+
+    const summary = buildMonthlyExpenseSummary([], 2026, 1, [], [], [], [], today);
+    const byDate = new Map(summary.days.map((day) => [day.date, day]));
+
+    expect(byDate.get('2026-02-09')?.needsExpenseReview).toBe(true);
+    expect(byDate.get('2026-02-10')?.needsExpenseReview).toBe(true);
+    expect(byDate.get('2026-02-11')?.needsExpenseReview).toBe(false);
+    expect(byDate.get('2026-02-27')?.needsExpenseReview).toBe(false);
+  });
+
+  it('still flags working days that only have a computed remote-work allowance', () => {
+    const summary = buildMonthlyExpenseSummary([], 2026, 1, [rule], [], [], [], new Date(2026, 2, 1));
+    const monday = summary.days[1];
+
+    expect(monday.cells[ExpenseCategory.RemoteWork]?.net).toBe(12);
+    expect(monday.dayTotal).toBeGreaterThan(0);
+    expect(monday.needsExpenseReview).toBe(true);
+  });
+
   it('keeps remote-work allowance on no-travel days', () => {
     const noTravelDay: NoTravelDay = {
       id: 'no-travel-1',

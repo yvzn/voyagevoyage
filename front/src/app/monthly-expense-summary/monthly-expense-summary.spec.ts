@@ -81,5 +81,16 @@ describe('MonthlyExpenseSummaryComponent', () => {
     holiday?.click();
     fixture.detectChanges();
     expect(holiday?.querySelector('[role="tooltip"]')?.classList).toContain('visible');
+
+    document.body.click();
+    fixture.detectChanges();
+    expect(holiday?.querySelector('[role="tooltip"]')?.classList).not.toContain('visible');
+
+    holiday?.click();
+    fixture.detectChanges();
+    expect(holiday?.querySelector('[role="tooltip"]')?.classList).toContain('visible');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(holiday?.querySelector('[role="tooltip"]')?.classList).not.toContain('visible');
   });
 });
