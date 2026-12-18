@@ -274,7 +274,11 @@
     "detailsTitle": "Details for",
     "viewTrip": "View trip",
     "closeDialog": "Close details",
-    "exportExcel": "Export Excel"
+    "exportExcel": "Export Excel",
+    "publicHolidayTooltip": "Public holiday: {{name}}",
+    "personalLeaveTooltip": "Personal leave: {{label}}",
+    "tripTooltip": "{{status}} trip: {{destination}}",
+    "missingExpenseTooltip": "No expense recorded — review required"
   },
   "annualExpenseSummary": {
     "heading": "Annual expense summary",

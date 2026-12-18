@@ -156,6 +156,47 @@ describe('buildMonthlyExpenseSummary', () => {
     expect(dayOffByDate.get('2026-02-03')).toBe(false);
   });
 
+  it('adds contextual statuses only to days without expenses and flags unexplained working days', () => {
+    const holiday = { id: 'holiday-1', date: '2026-02-02', name: 'Public holiday', region: 'france-metropole' };
+    const leave = { id: 'leave-1', startDate: '2026-02-03', endDate: '2026-02-03', type: LeaveType.Annual, label: 'Vacation' };
+    const trip: Trip = {
+      id: 'trip-planned',
+      startDate: '2026-02-04',
+      endDate: '2026-02-04',
+      destination: 'Paris',
+      status: TripStatus.Planned,
+    };
+    const cancelledTrip: Trip = {
+      id: 'trip-cancelled',
+      startDate: '2026-02-06',
+      endDate: '2026-02-06',
+      destination: 'Lyon',
+      status: TripStatus.Cancelled,
+    };
+
+    const summary = buildMonthlyExpenseSummary(
+      [makeExpense('2026-02-04', ExpenseCategory.Meal, 20, trip.id)],
+      2026,
+      1,
+      [],
+      [trip, cancelledTrip],
+      [holiday],
+      [leave],
+    );
+    const byDate = new Map(summary.days.map((day) => [day.date, day]));
+
+    expect(byDate.get('2026-02-02')?.statuses).toEqual([
+      { type: 'public-holiday', id: 'holiday-1', label: 'Public holiday' },
+    ]);
+    expect(byDate.get('2026-02-03')?.statuses).toEqual([
+      { type: 'personal-leave', id: 'leave-1', label: 'Vacation', leaveType: LeaveType.Annual },
+    ]);
+    expect(byDate.get('2026-02-04')?.statuses).toEqual([]);
+    expect(byDate.get('2026-02-05')?.needsExpenseReview).toBe(true);
+    expect(byDate.get('2026-02-06')?.needsExpenseReview).toBe(true);
+    expect(byDate.get('2026-02-01')?.needsExpenseReview).toBe(false);
+  });
+
   it('keeps remote-work allowance on no-travel days', () => {
     const noTravelDay: NoTravelDay = {
       id: 'no-travel-1',

@@ -274,7 +274,11 @@
     "detailsTitle": "Détails pour",
     "viewTrip": "Voir le déplacement",
     "closeDialog": "Fermer les détails",
-    "exportExcel": "Exporter Excel"
+    "exportExcel": "Exporter Excel",
+    "publicHolidayTooltip": "Jour férié : {{name}}",
+    "personalLeaveTooltip": "Congé personnel : {{label}}",
+    "tripTooltip": "Déplacement {{status}} : {{destination}}",
+    "missingExpenseTooltip": "Aucune dépense enregistrée — vérification nécessaire"
   },
   "annualExpenseSummary": {
     "heading": "Récapitulatif annuel des frais",
