@@ -46,6 +46,7 @@ import { FrequentExpenseWithDateOverride } from '../../frequent-expense/frequent
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
 type BookingType = 'train' | 'hotel';
+type TripLifecycle = 'upcoming' | 'inProgress' | 'reconciliation' | 'completed';
 type ChecklistDisplayState = 'done' | 'missing' | 'editing' | 'none';
 
 interface ExpectedSlotDisplay {
@@ -170,6 +171,48 @@ export class TripDetailComponent {
       covered,
       missing: total - covered,
     };
+  });
+  protected readonly tripLifecycle = computed<TripLifecycle>(() => {
+    const trip = this.trip();
+    if (!trip)
+      return 'upcoming';
+
+    const today = new Date();
+    const todayDate = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+    if (todayDate < trip.startDate)
+      return 'upcoming';
+    if (todayDate <= trip.endDate)
+      return 'inProgress';
+
+    const expenses = this.expectedSummary();
+    return expenses.total > 0 && expenses.missing === 0
+      ? 'completed'
+      : 'reconciliation';
+  });
+  protected readonly travelReadiness = computed(() => {
+    const trip = this.trip();
+    return {
+      booked: Number(!!trip?.trainBooking) + Number(!!trip?.hotelBooking),
+      total: 2,
+      missingTrain: !trip?.trainBooking,
+      missingHotel: !trip?.hotelBooking,
+    };
+  });
+  protected readonly lifecycleSectionOrder = computed(() => {
+    switch (this.tripLifecycle()) {
+      case 'upcoming':
+        return { bookings: 2, confirmations: 4, expenses: 5 };
+      case 'inProgress':
+        return { bookings: 3, confirmations: 2, expenses: 5 };
+      case 'reconciliation':
+        return { bookings: 3, confirmations: 4, expenses: 2 };
+      case 'completed':
+        return { bookings: 3, confirmations: 4, expenses: 2 };
+    }
   });
   protected readonly expectedCategoriesText = computed(() => {
     const slots = this.expectedChecklist()?.days.flatMap((day) => day.slots) ?? [];

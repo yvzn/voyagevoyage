@@ -50,6 +50,24 @@ const EN_TRANSLATIONS = {
     deleteConfirmButton: 'Confirm deletion',
     deleteCancelButton: 'Cancel',
     deleteError: 'An error occurred while deleting the trip. Please try again.',
+    lifecycle: {
+      upcoming: { title: 'Travel readiness', description: 'Check your travel arrangements before you leave.' },
+      inProgress: { title: 'Trip in progress', description: 'Your booking confirmations and itinerary are ready to review.' },
+      reconciliation: { title: 'Expense reconciliation', description: 'Review expected expenses and add anything still missing.' },
+      completed: { title: 'Trip complete', description: 'All expected expenses are accounted for. This trip is ready to keep as a record.' },
+      actionRequired: 'Action required',
+      travelReadiness: '{{booked}} of {{total}} travel arrangements booked',
+      missingTrainBooking: 'Train booking not added',
+      missingHotelBooking: 'Hotel booking not added',
+      addTrainBooking: 'Add train booking',
+      addHotelBooking: 'Add hotel booking',
+      confirmationsAvailable: '{{count}} booking confirmations available',
+      viewConfirmations: 'View booking confirmations',
+      expenseProgress: '{{covered}} of {{total}} expected expenses accounted for',
+      missingExpenses: '{{missing}} expected expenses still need attention',
+      expenseChecklistUnavailable: 'The expected-expense checklist is not available. You can still add expenses below.',
+      addExpense: 'Add an expense',
+    },
     expensesHeading: 'Expenses',
     addExpenseButton: 'Add expense',
     receiptIndicatorLabel: 'Expense has a receipt attached',
@@ -177,6 +195,35 @@ function expectedForExpense(expense: Expense): ExpectedExpensesResponse {
   };
 }
 
+function dateOffsetFromToday(offset: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+async function renderTripDetails(
+  trip: Trip,
+  expenses: Expense[] = [],
+  expectedExpenses: ExpectedExpensesResponse | null = null,
+) {
+  const store = TestBed.inject(MockStore);
+  store.overrideSelector(selectAllTrips, [trip]);
+  store.overrideSelector(selectAllExpenses, expenses);
+  store.overrideSelector(selectExpectedExpenses, expectedExpenses);
+  store.overrideSelector(selectExpectedExpensesTripId, expectedExpenses ? trip.id : null);
+  store.overrideSelector(selectExpectedExpensesLoadStatus, expectedExpenses ? 'success' : 'idle');
+  store.refreshState();
+
+  const fixture = TestBed.createComponent(TripDetailComponent);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  return fixture;
+}
+
 let alertQueryParamMap = new BehaviorSubject(convertToParamMap({}));
 
 // JSDOM does not implement HTMLDialogElement.showModal(); stub it globally
@@ -277,6 +324,99 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const text = compiled.textContent ?? '';
     expect(text).toContain('Planned');
+  });
+
+  it('should prioritize booking readiness before travel and keep every section available', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(1),
+      endDate: dateOffsetFromToday(3),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Travel readiness');
+    expect(compiled.textContent).toContain('0 of 2 travel arrangements booked');
+    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('2');
+    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
+    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('5');
+    expect(compiled.textContent).toContain('Add train booking');
+    expect(compiled.textContent).toContain('Add hotel booking');
+  });
+
+  it('should prioritize confirmations while the trip is in progress', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(0),
+      endDate: dateOffsetFromToday(1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip in progress');
+    expect(compiled.textContent).toContain('0 booking confirmations available');
+    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('2');
+    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
+    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('5');
+    expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
+  });
+
+  it('should prioritize expense reconciliation after the trip when expected expenses are missing', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const fixture = await renderTripDetails(trip, [], {
+      summary: { total: 1, covered: 0, missing: 1 },
+      days: [{
+        date: trip.startDate,
+        role: 'first',
+        slots: [{
+          slotId: 'expected-slot-1',
+          category: ExpenseCategory.Train,
+          detail: 'Train',
+          state: 'missing',
+          expenseId: null,
+        }],
+      }],
+    });
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Expense reconciliation');
+    expect(compiled.textContent).toContain('0 of 1 expected expenses accounted for');
+    expect(compiled.textContent).toContain('1 expected expenses still need attention');
+    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('2');
+    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
+    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
+    expect(compiled.textContent).toContain('Add an expense');
+  });
+
+  it('should show a completed summary only when a past trip has covered expected expenses', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const expense: Expense = {
+      id: 'expense-1',
+      tripId: trip.id,
+      date: trip.startDate,
+      category: ExpenseCategory.Train,
+      amount: 25,
+      description: 'Train',
+    };
+    const fixture = await renderTripDetails(trip, [expense], expectedForExpense(expense));
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip complete');
+    expect(compiled.textContent).toContain('1 of 1 expected expenses accounted for');
+    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('2');
+    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
+    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
+    expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
+    expect(compiled.querySelector('#train-booking-heading')).toBeTruthy();
+    expect(compiled.querySelector('#booking-confirmations-heading')).toBeTruthy();
   });
 
   it('should have a back to calendar link', async () => {

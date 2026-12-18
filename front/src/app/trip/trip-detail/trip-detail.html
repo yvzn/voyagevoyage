@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+<main class="mx-auto flex max-w-3xl flex-col px-4 py-8 sm:px-6 lg:px-8">
 
   <!-- Back link -->
   <a
@@ -117,8 +117,129 @@
       </div>
     </section>
 
+    <section
+      aria-labelledby="trip-lifecycle-heading"
+      [style.order]="1"
+      class="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-6 dark:border-blue-800 dark:bg-blue-950/30"
+      aria-live="polite"
+    >
+      <h2 id="trip-lifecycle-heading" class="text-lg font-semibold text-gray-900 dark:text-white">
+        {{ ('tripDetail.lifecycle.' + tripLifecycle() + '.title') | translate }}
+      </h2>
+      <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+        {{ ('tripDetail.lifecycle.' + tripLifecycle() + '.description') | translate }}
+      </p>
+
+      @if (tripLifecycle() === 'upcoming') {
+        <div class="mt-4">
+          <p class="text-sm font-medium text-gray-900 dark:text-white">
+            {{ 'tripDetail.lifecycle.travelReadiness' | translate: { booked: travelReadiness().booked, total: travelReadiness().total } }}
+          </p>
+          <div
+            class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+            role="progressbar"
+            [attr.aria-valuenow]="travelReadiness().booked"
+            [attr.aria-valuemin]="0"
+            [attr.aria-valuemax]="travelReadiness().total"
+            [attr.aria-label]="'tripDetail.lifecycle.travelReadiness' | translate: { booked: travelReadiness().booked, total: travelReadiness().total }"
+          >
+            <div
+              class="h-full rounded-full bg-blue-600 transition-all dark:bg-blue-400"
+              [style.width.%]="travelReadiness().booked / travelReadiness().total * 100"
+            ></div>
+          </div>
+          @if (travelReadiness().missingTrain || travelReadiness().missingHotel) {
+            <div class="mt-4">
+              <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                {{ 'tripDetail.lifecycle.actionRequired' | translate }}
+              </h3>
+              <ul class="mt-1 list-inside list-disc text-sm text-amber-900 dark:text-amber-200">
+                @if (travelReadiness().missingTrain) {
+                  <li>{{ 'tripDetail.lifecycle.missingTrainBooking' | translate }}</li>
+                }
+                @if (travelReadiness().missingHotel) {
+                  <li>{{ 'tripDetail.lifecycle.missingHotelBooking' | translate }}</li>
+                }
+              </ul>
+              <div class="mt-3 flex flex-wrap gap-2">
+                @if (travelReadiness().missingTrain) {
+                  <button
+                    type="button"
+                    (click)="openTrainBookingForm()"
+                    class="cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
+                  >
+                    {{ 'tripDetail.lifecycle.addTrainBooking' | translate }}
+                  </button>
+                }
+                @if (travelReadiness().missingHotel) {
+                  <button
+                    type="button"
+                    (click)="openHotelBookingForm()"
+                    class="cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
+                  >
+                    {{ 'tripDetail.lifecycle.addHotelBooking' | translate }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (tripLifecycle() === 'inProgress') {
+        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white">
+          {{ 'tripDetail.lifecycle.confirmationsAvailable' | translate: { count: tripConfirmations().length } }}
+        </p>
+        <a
+          href="#booking-confirmations-heading"
+          class="mt-3 inline-flex rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
+        >
+          {{ 'tripDetail.lifecycle.viewConfirmations' | translate }}
+        </a>
+      } @else {
+        @if (expectedSummary().total > 0) {
+          <div class="mt-4">
+            <p class="text-sm font-medium text-gray-900 dark:text-white">
+              {{ 'tripDetail.lifecycle.expenseProgress' | translate: { covered: expectedSummary().covered, total: expectedSummary().total } }}
+            </p>
+            <div
+              class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+              role="progressbar"
+              [attr.aria-valuenow]="expectedSummary().covered"
+              [attr.aria-valuemin]="0"
+              [attr.aria-valuemax]="expectedSummary().total"
+              [attr.aria-label]="'tripDetail.lifecycle.expenseProgress' | translate: { covered: expectedSummary().covered, total: expectedSummary().total }"
+            >
+              <div
+                class="h-full rounded-full transition-all"
+                [class.bg-amber-500]="tripLifecycle() === 'reconciliation'"
+                [class.bg-green-600]="tripLifecycle() === 'completed'"
+                [style.width.%]="expectedSummary().covered / expectedSummary().total * 100"
+              ></div>
+            </div>
+            @if (expectedSummary().missing > 0) {
+              <p class="mt-2 text-sm font-medium text-amber-800 dark:text-amber-300">
+                {{ 'tripDetail.lifecycle.missingExpenses' | translate: { missing: expectedSummary().missing } }}
+              </p>
+            }
+          </div>
+        } @else if (tripLifecycle() === 'reconciliation') {
+          <p class="mt-4 text-sm text-amber-800 dark:text-amber-300">
+            {{ 'tripDetail.lifecycle.expenseChecklistUnavailable' | translate }}
+          </p>
+        }
+        @if (tripLifecycle() === 'reconciliation') {
+          <button
+            type="button"
+            (click)="openExpenseForm()"
+            class="mt-3 cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
+          >
+            {{ 'tripDetail.lifecycle.addExpense' | translate }}
+          </button>
+        }
+      }
+    </section>
+
     <!-- Train booking card -->
-    <section aria-labelledby="train-booking-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
+    <section aria-labelledby="train-booking-heading" [style.order]="lifecycleSectionOrder().bookings" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between gap-4">
           <h2
@@ -236,7 +357,7 @@
     </section>
 
     <!-- Hotel booking card -->
-    <section aria-labelledby="hotel-booking-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
+    <section aria-labelledby="hotel-booking-heading" [style.order]="lifecycleSectionOrder().bookings" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between gap-4">
           <h2
@@ -341,7 +462,7 @@
     </section>
 
     <!-- Expenses section -->
-    <section aria-labelledby="expenses-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
+    <section aria-labelledby="expenses-heading" [style.order]="lifecycleSectionOrder().expenses" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between">
           <h2
@@ -621,7 +742,7 @@
     </section>
 
     <!-- Booking confirmations section -->
-    <section aria-labelledby="booking-confirmations-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
+    <section aria-labelledby="booking-confirmations-heading" [style.order]="lifecycleSectionOrder().confirmations" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between">
           <h2

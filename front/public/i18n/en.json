@@ -158,6 +158,36 @@
     "deleteConfirmButton": "Confirm deletion",
     "deleteCancelButton": "Cancel",
     "deleteError": "An error occurred while deleting the trip. Please try again.",
+    "lifecycle": {
+      "upcoming": {
+        "title": "Travel readiness",
+        "description": "Check your travel arrangements before you leave."
+      },
+      "inProgress": {
+        "title": "Trip in progress",
+        "description": "Your booking confirmations and itinerary are ready to review."
+      },
+      "reconciliation": {
+        "title": "Expense reconciliation",
+        "description": "Review expected expenses and add anything still missing."
+      },
+      "completed": {
+        "title": "Trip complete",
+        "description": "All expected expenses are accounted for. This trip is ready to keep as a record."
+      },
+      "actionRequired": "Action required",
+      "travelReadiness": "{{booked}} of {{total}} travel arrangements booked",
+      "missingTrainBooking": "Train booking not added",
+      "missingHotelBooking": "Hotel booking not added",
+      "addTrainBooking": "Add train booking",
+      "addHotelBooking": "Add hotel booking",
+      "confirmationsAvailable": "{{count}} booking confirmations available",
+      "viewConfirmations": "View booking confirmations",
+      "expenseProgress": "{{covered}} of {{total}} expected expenses accounted for",
+      "missingExpenses": "{{missing}} expected expenses still need attention",
+      "expenseChecklistUnavailable": "The expected-expense checklist is not available. You can still add expenses below.",
+      "addExpense": "Add an expense"
+    },
     "expensesHeading": "Expenses",
     "addExpenseButton": "Add expense",
     "addFrequentExpensesButton": "Frequent expenses",
