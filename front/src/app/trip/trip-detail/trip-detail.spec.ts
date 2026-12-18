@@ -55,6 +55,10 @@ const EN_TRANSLATIONS = {
       inProgress: { title: 'Trip in progress', description: 'Quickly access the travel details and confirmations you need during your trip.' },
       reconciliation: { title: 'Expense reconciliation', description: 'Review expected expenses and add anything still missing.' },
       completed: { title: 'Trip complete', description: 'All expected expenses are accounted for. This trip is ready to keep as a record.' },
+      checkingExpenses: 'Checking expected expenses…',
+      confirmationsAvailableOne: '{{count}} booking confirmation available',
+      expenseProgressOne: '{{covered}} of {{total}} expected expense accounted for',
+      missingExpensesOne: '{{missing}} expected expense still needs attention',
       actionRequired: 'Action required',
       travelReadiness: '{{booked}} of {{total}} travel arrangements booked',
       missingTrainBooking: 'Train booking not added',
@@ -224,6 +228,13 @@ async function renderTripDetails(
   return fixture;
 }
 
+function sectionOrder(root: HTMLElement): string[] {
+  const ids = ['train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading', 'expenses-heading'];
+  return Array.from(root.querySelectorAll('section[aria-labelledby]'))
+    .map((section) => section.getAttribute('aria-labelledby') ?? '')
+    .filter((id) => ids.includes(id));
+}
+
 let alertQueryParamMap = new BehaviorSubject(convertToParamMap({}));
 
 // JSDOM does not implement HTMLDialogElement.showModal(); stub it globally
@@ -337,9 +348,7 @@ describe('TripDetailComponent — trip found', () => {
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Travel readiness');
     expect(compiled.textContent).toContain('0 of 2 travel arrangements booked');
-    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('2');
-    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
-    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('5');
+    expect(sectionOrder(compiled)).toEqual(['train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading', 'expenses-heading']);
     expect(compiled.textContent).toContain('Add train booking');
     expect(compiled.textContent).toContain('Add hotel booking');
   });
@@ -355,9 +364,7 @@ describe('TripDetailComponent — trip found', () => {
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip in progress');
     expect(compiled.textContent).toContain('0 booking confirmations available');
-    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('2');
-    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
-    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('5');
+    expect(sectionOrder(compiled)).toEqual(['booking-confirmations-heading', 'train-booking-heading', 'hotel-booking-heading', 'expenses-heading']);
     expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
   });
 
@@ -384,13 +391,11 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Expense reconciliation');
-    expect(compiled.textContent).toContain('0 of 1 expected expenses accounted for');
-    expect(compiled.textContent).toContain('1 expected expenses still need attention');
+    expect(compiled.textContent).toContain('0 of 1 expected expense accounted for');
+    expect(compiled.textContent).toContain('1 expected expense still needs attention');
     expect(compiled.textContent).toContain('Action required');
     expect(compiled.textContent).toContain('Train');
-    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('2');
-    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
-    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
+    expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
     expect(compiled.textContent).toContain('Add an expense');
   });
 
@@ -412,13 +417,54 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip complete');
-    expect(compiled.textContent).toContain('1 of 1 expected expenses accounted for');
-    expect(compiled.querySelector('#expenses-heading')?.closest('section')?.style.order).toBe('2');
-    expect(compiled.querySelector('#train-booking-heading')?.closest('section')?.style.order).toBe('3');
-    expect(compiled.querySelector('#booking-confirmations-heading')?.closest('section')?.style.order).toBe('4');
+    expect(compiled.textContent).toContain('1 of 1 expected expense accounted for');
+    expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
     expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
     expect(compiled.querySelector('#train-booking-heading')).toBeTruthy();
     expect(compiled.querySelector('#booking-confirmations-heading')).toBeTruthy();
+  });
+
+  it('should not claim the checklist is unavailable while it is still loading for a past trip', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.textContent).toContain('Checking expected expenses');
+    expect(compiled.textContent).not.toContain('checklist is not available');
+  });
+
+  it('should use plural wording when there are no booking confirmations', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(0),
+      endDate: dateOffsetFromToday(1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('0 booking confirmations available');
+  });
+
+  it('should focus the confirmations heading from the in-progress shortcut', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(0),
+      endDate: dateOffsetFromToday(1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+    const heading = compiled.querySelector('#booking-confirmations-heading') as HTMLElement;
+    heading.scrollIntoView = vi.fn();
+    const button = Array.from(compiled.querySelectorAll('button')).find((b) => b.textContent?.includes('View booking confirmations'));
+
+    expect(compiled.querySelector('a[href="#booking-confirmations-heading"]')).toBeNull();
+    button?.click();
+
+    expect(heading.scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(heading);
   });
 
   it('should have a back to calendar link', async () => {

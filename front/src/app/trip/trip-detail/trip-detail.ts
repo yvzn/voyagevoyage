@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
-import { NgClass, DecimalPipe } from '@angular/common';
+import { NgClass, NgTemplateOutlet, DecimalPipe } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -46,6 +46,7 @@ import { FrequentExpenseWithDateOverride } from '../../frequent-expense/frequent
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
 type BookingType = 'train' | 'hotel';
+type LifecycleSection = 'bookings' | 'confirmations' | 'expenses';
 type TripLifecycle = 'upcoming' | 'inProgress' | 'reconciliation' | 'completed';
 type ChecklistDisplayState = 'done' | 'missing' | 'editing' | 'none';
 
@@ -68,7 +69,7 @@ interface ExpenseDayGroup {
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
-  imports: [NgClass, DecimalPipe, TranslatePipe, TripFormComponent, RouterLink, ExpenseFormComponent, TrainBookingFormComponent, HotelBookingFormComponent, BookingConfirmationDialogComponent, AddFrequentExpensesModalComponent, LoadingSpinnerComponent],
+  imports: [NgClass, NgTemplateOutlet, DecimalPipe, TranslatePipe, TripFormComponent, RouterLink, ExpenseFormComponent, TrainBookingFormComponent, HotelBookingFormComponent, BookingConfirmationDialogComponent, AddFrequentExpensesModalComponent, LoadingSpinnerComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './trip-detail.html',
 })
@@ -202,16 +203,19 @@ export class TripDetailComponent {
       missingHotel: !trip?.hotelBooking,
     };
   });
-  protected readonly lifecycleSectionOrder = computed(() => {
+  protected readonly expectedChecklistPending = computed(() => {
+    const status = this.expectedExpensesLoadStatus();
+    return !this.expectedChecklist() && (status === 'idle' || status === 'loading');
+  });
+  protected readonly lifecycleSectionOrder = computed<LifecycleSection[]>(() => {
     switch (this.tripLifecycle()) {
       case 'upcoming':
-        return { bookings: 2, confirmations: 4, expenses: 5 };
+        return ['bookings', 'confirmations', 'expenses'];
       case 'inProgress':
-        return { bookings: 3, confirmations: 2, expenses: 5 };
+        return ['confirmations', 'bookings', 'expenses'];
       case 'reconciliation':
-        return { bookings: 3, confirmations: 4, expenses: 2 };
       case 'completed':
-        return { bookings: 3, confirmations: 4, expenses: 2 };
+        return ['expenses', 'bookings', 'confirmations'];
     }
   });
   protected readonly expectedCategoriesText = computed(() => {
@@ -422,6 +426,12 @@ export class TripDetailComponent {
 
   protected closeForm(): void {
     this.isFormOpen.set(false);
+  }
+
+  protected scrollToConfirmations(): void {
+    const heading = document.getElementById('booking-confirmations-heading');
+    heading?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    heading?.focus({ preventScroll: true });
   }
 
   protected openTrainBookingForm(): void {

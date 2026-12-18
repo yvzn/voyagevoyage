@@ -182,9 +182,13 @@
       "addTrainBooking": "Add train booking",
       "addHotelBooking": "Add hotel booking",
       "confirmationsAvailable": "{{count}} booking confirmations available",
+      "confirmationsAvailableOne": "{{count}} booking confirmation available",
       "viewConfirmations": "View booking confirmations",
       "expenseProgress": "{{covered}} of {{total}} expected expenses accounted for",
+      "expenseProgressOne": "{{covered}} of {{total}} expected expense accounted for",
       "missingExpenses": "{{missing}} expected expenses still need attention",
+      "missingExpensesOne": "{{missing}} expected expense still needs attention",
+      "checkingExpenses": "Checking expected expenses…",
       "expenseChecklistUnavailable": "The expected-expense checklist is not available. You can still add expenses below.",
       "addExpense": "Add an expense"
     },
