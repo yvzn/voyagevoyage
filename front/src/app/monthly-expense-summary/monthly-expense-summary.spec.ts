@@ -77,5 +77,9 @@ describe('MonthlyExpenseSummaryComponent', () => {
       'Public holiday: Test holiday',
     );
     expect(missing).toBeTruthy();
+
+    holiday?.click();
+    fixture.detectChanges();
+    expect(holiday?.querySelector('[role="tooltip"]')?.classList).toContain('visible');
   });
 });

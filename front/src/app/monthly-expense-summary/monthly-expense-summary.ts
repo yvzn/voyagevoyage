@@ -52,6 +52,7 @@ export class MonthlyExpenseSummaryComponent {
 
   protected readonly selectedMonth = signal(new Date());
   protected readonly selectedCell = signal<MonthlySummaryCell | null>(null);
+  protected readonly activeStatusTooltipId = signal<string | null>(null);
   protected readonly ExpenseCategory = ExpenseCategory;
   protected readonly getTripStatusDotClass = getTripStatusDotClass;
   protected readonly summaryCategories = MONTHLY_SUMMARY_CATEGORIES;
@@ -292,6 +293,10 @@ export class MonthlyExpenseSummaryComponent {
       status: this.translateService.instant(`tripStatus.${status.tripStatus}`),
       destination: status.destination,
     });
+  }
+
+  protected showStatusTooltip(tooltipId: string): void {
+    this.activeStatusTooltipId.set(tooltipId);
   }
 
   protected getSourceExpenseLabel(expense: Expense): string {
