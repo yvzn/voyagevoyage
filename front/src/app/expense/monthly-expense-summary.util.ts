@@ -31,10 +31,17 @@ export interface MonthlySummaryCell {
   sourceExpenses: Expense[];
 }
 
+export type MonthlySummaryDayStatus =
+  | { type: 'public-holiday'; id: string; label: string }
+  | { type: 'personal-leave'; id: string; label: string; leaveType: PersonalLeave['type'] }
+  | { type: 'trip'; id: string; destination: string; tripStatus: TripStatus };
+
 export interface MonthlySummaryDay {
   date: string;
   day: number;
   isDayOff: boolean;
+  statuses: MonthlySummaryDayStatus[];
+  needsExpenseReview: boolean;
   cells: Partial<Record<MonthlySummaryCategory, MonthlySummaryCell>>;
   dayTotal: number;
 }
@@ -201,7 +208,9 @@ export function buildMonthlyExpenseSummary(
   trips: Trip[] = [],
   publicHolidays: PublicHoliday[] = [],
   personalLeaves: PersonalLeave[] = [],
+  today: Date = new Date(),
 ): MonthlyExpenseSummary {
+  const todayIso = dateToIso(today);
   expenses = excludeCancelledTripExpenses(expenses, trips);
   const totalDaysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const categoryTotals: Record<MonthlySummaryCategory, number> = {
@@ -213,12 +222,22 @@ export function buildMonthlyExpenseSummary(
   };
 
   const days: MonthlySummaryDay[] = [];
-  const tripDays = getTripDaySet(getActiveTrips(trips));
+  const activeTrips = getActiveTrips(trips);
+  const tripDays = getTripDaySet(activeTrips);
   const publicHolidayDays = new Set(publicHolidays.map((holiday) => holiday.date));
+  const publicHolidaysByDay = new Map(publicHolidays.map((holiday) => [holiday.date, holiday]));
   const personalLeaveDays = new Set<string>();
+  const personalLeavesByDay = new Map<string, PersonalLeave[]>();
   for (const leave of personalLeaves) {
     for (const date of getDateRangeSet(leave.startDate, leave.endDate)) {
       personalLeaveDays.add(date);
+      personalLeavesByDay.set(date, [...(personalLeavesByDay.get(date) ?? []), leave]);
+    }
+  }
+  const tripsByDay = new Map<string, Trip[]>();
+  for (const trip of activeTrips) {
+    for (const date of getDateRangeSet(trip.startDate, trip.endDate)) {
+      tripsByDay.set(date, [...(tripsByDay.get(date) ?? []), trip]);
     }
   }
 
@@ -260,10 +279,38 @@ export function buildMonthlyExpenseSummary(
       dayTotal += net;
     }
 
+    const dayIsOff = isDayOff(isoDate, publicHolidayDays, personalLeaveDays);
+    const statuses: MonthlySummaryDayStatus[] = [];
+    if (dayExpenses.length === 0) {
+      const holiday = publicHolidaysByDay.get(isoDate);
+      if (holiday) {
+        statuses.push({ type: 'public-holiday', id: holiday.id, label: holiday.name });
+      }
+      for (const leave of personalLeavesByDay.get(isoDate) ?? []) {
+        statuses.push({
+          type: 'personal-leave',
+          id: leave.id,
+          label: leave.label,
+          leaveType: leave.type,
+        });
+      }
+      for (const trip of tripsByDay.get(isoDate) ?? []) {
+        statuses.push({
+          type: 'trip',
+          id: trip.id,
+          destination: trip.destination,
+          tripStatus: trip.status,
+        });
+      }
+    }
+
     days.push({
       date: isoDate,
       day,
-      isDayOff: isDayOff(isoDate, publicHolidayDays, personalLeaveDays),
+      isDayOff: dayIsOff,
+      statuses,
+      needsExpenseReview:
+        dayExpenses.length === 0 && statuses.length === 0 && !dayIsOff && isoDate <= todayIso,
       cells,
       dayTotal,
     });

@@ -18,6 +18,7 @@ import { selectAllExpenses } from '../expense/store/expense.selectors';
 import {
   MONTHLY_SUMMARY_CATEGORIES,
   MonthlySummaryCell,
+  MonthlySummaryDayStatus,
   buildMonthlyExpenseExportCsv,
   buildMonthlyExpenseSummary,
   formatCurrency,
@@ -32,6 +33,7 @@ import { PersonalLeaveActions } from '../personal-leave/store/personal-leave.act
 import { selectAllPersonalLeaves } from '../personal-leave/store/personal-leave.selectors';
 import { TripActions } from '../trip/store/trip.actions';
 import { selectAllTrips } from '../trip/store/trip.selectors';
+import { getTripStatusDotClass } from '../trip/trip-status.utils';
 
 @Component({
   selector: 'app-monthly-expense-summary',
@@ -39,6 +41,10 @@ import { selectAllTrips } from '../trip/store/trip.selectors';
   imports: [CommonModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './monthly-expense-summary.html',
+  host: {
+    '(document:click)': 'hideStatusTooltip()',
+    '(document:keydown.escape)': 'hideStatusTooltip()',
+  },
 })
 export class MonthlyExpenseSummaryComponent {
   private readonly store = inject(Store);
@@ -50,7 +56,9 @@ export class MonthlyExpenseSummaryComponent {
 
   protected readonly selectedMonth = signal(new Date());
   protected readonly selectedCell = signal<MonthlySummaryCell | null>(null);
+  protected readonly activeStatusTooltipId = signal<string | null>(null);
   protected readonly ExpenseCategory = ExpenseCategory;
+  protected readonly getTripStatusDotClass = getTripStatusDotClass;
   protected readonly summaryCategories = MONTHLY_SUMMARY_CATEGORIES;
   protected readonly monthNames = Array.from({ length: 12 }, (_, monthIndex) =>
     new Intl.DateTimeFormat(this.localeService.currentLocale(), { month: 'long' }).format(
@@ -271,6 +279,36 @@ export class MonthlyExpenseSummaryComponent {
 
   protected getCategoryTranslationKey(category: ExpenseCategory): string {
     return `expenseCategory.${category}`;
+  }
+
+  protected getDayStatusTooltip(status: MonthlySummaryDayStatus): string {
+    if (status.type === 'public-holiday') {
+      return this.translateService.instant('expenseSummary.publicHolidayTooltip', {
+        name: status.label,
+      });
+    }
+
+    if (status.type === 'personal-leave') {
+      const label = status.label || this.translateService.instant(`leaveType.${status.leaveType}`);
+      return this.translateService.instant('expenseSummary.personalLeaveTooltip', { label });
+    }
+
+    return this.translateService.instant('expenseSummary.tripTooltip', {
+      status: this.translateService.instant(`tripStatus.${status.tripStatus}`),
+      destination: status.destination,
+    });
+  }
+
+  protected toggleStatusTooltip(tooltipId: string, event: Event): void {
+    // Keep the document-level click handler from closing the tooltip right away.
+    event.stopPropagation();
+    this.activeStatusTooltipId.update((current) => (current === tooltipId ? null : tooltipId));
+  }
+
+  protected hideStatusTooltip(): void {
+    if (this.activeStatusTooltipId() !== null) {
+      this.activeStatusTooltipId.set(null);
+    }
   }
 
   protected getSourceExpenseLabel(expense: Expense): string {

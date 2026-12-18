@@ -175,6 +175,7 @@ Automate deductible amount calculations and produce reporting outputs.
 - Calculation details must be visible and auditable.
 - Rule changes must communicate impact (from date and affected data).
 - Export actions should be accessible from summary screens.
+- No-expense days must reuse calendar context indicators for leave, public holidays, and active trips, while unexplained working days show a distinct review indicator.
 
 ## Batch 5 - External integrations
 
