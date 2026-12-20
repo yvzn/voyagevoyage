@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
-import { NgClass, DecimalPipe } from '@angular/common';
+import { NgClass, NgTemplateOutlet, DecimalPipe } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
@@ -46,6 +46,8 @@ import { FrequentExpenseWithDateOverride } from '../../frequent-expense/frequent
 import { LoadingSpinnerComponent } from '../../loading-spinner/loading-spinner';
 
 type BookingType = 'train' | 'hotel';
+type LifecycleSection = 'bookings' | 'confirmations' | 'expenses';
+type TripLifecycle = 'upcoming' | 'inProgress' | 'reconciliation' | 'completed';
 type ChecklistDisplayState = 'done' | 'missing' | 'editing' | 'none';
 
 interface ExpectedSlotDisplay {
@@ -67,7 +69,7 @@ interface ExpenseDayGroup {
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
-  imports: [NgClass, DecimalPipe, TranslatePipe, TripFormComponent, RouterLink, ExpenseFormComponent, TrainBookingFormComponent, HotelBookingFormComponent, BookingConfirmationDialogComponent, AddFrequentExpensesModalComponent, LoadingSpinnerComponent],
+  imports: [NgClass, NgTemplateOutlet, DecimalPipe, TranslatePipe, TripFormComponent, RouterLink, ExpenseFormComponent, TrainBookingFormComponent, HotelBookingFormComponent, BookingConfirmationDialogComponent, AddFrequentExpensesModalComponent, LoadingSpinnerComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './trip-detail.html',
 })
@@ -170,6 +172,49 @@ export class TripDetailComponent {
       covered,
       missing: total - covered,
     };
+  });
+  protected readonly tripLifecycle = computed<TripLifecycle>(() => {
+    const trip = this.trip();
+    if (!trip)
+      return 'upcoming';
+
+    const today = new Date();
+    const todayDate = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+    if (todayDate < trip.startDate)
+      return 'upcoming';
+    if (todayDate <= trip.endDate)
+      return 'inProgress';
+
+    const expenses = this.expectedSummary();
+    return expenses.total > 0 && expenses.missing === 0
+      ? 'completed'
+      : 'reconciliation';
+  });
+  protected readonly travelReadiness = computed(() => {
+    const trip = this.trip();
+    return {
+      booked: Number(!!trip?.trainBooking) + Number(!!trip?.hotelBooking),
+      total: 2,
+    };
+  });
+  protected readonly expectedChecklistPending = computed(() => {
+    const status = this.expectedExpensesLoadStatus();
+    return !this.expectedChecklist() && (status === 'idle' || status === 'loading');
+  });
+  protected readonly lifecycleSectionOrder = computed<LifecycleSection[]>(() => {
+    switch (this.tripLifecycle()) {
+      case 'upcoming':
+        return ['bookings', 'confirmations', 'expenses'];
+      case 'inProgress':
+        return ['confirmations', 'bookings', 'expenses'];
+      case 'reconciliation':
+      case 'completed':
+        return ['expenses', 'bookings', 'confirmations'];
+    }
   });
   protected readonly expectedCategoriesText = computed(() => {
     const slots = this.expectedChecklist()?.days.flatMap((day) => day.slots) ?? [];

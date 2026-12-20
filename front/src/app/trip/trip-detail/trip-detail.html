@@ -117,7 +117,57 @@
       </div>
     </section>
 
+    <section
+      aria-labelledby="trip-lifecycle-heading"
+      class="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-6 dark:border-blue-800 dark:bg-blue-950/30"
+    >
+      <h2 id="trip-lifecycle-heading" class="text-lg font-semibold text-gray-900 dark:text-white">
+        {{ ('tripDetail.lifecycle.' + tripLifecycle() + '.title') | translate }}
+      </h2>
+      <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+        {{ ('tripDetail.lifecycle.' + tripLifecycle() + '.description') | translate }}
+      </p>
+
+      @if (tripLifecycle() === 'upcoming') {
+        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white" aria-live="polite">
+          {{ 'tripDetail.lifecycle.travelReadiness' | translate: { booked: travelReadiness().booked, total: travelReadiness().total } }}
+        </p>
+        <div
+          class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+          role="progressbar"
+          [attr.aria-valuenow]="travelReadiness().booked"
+          [attr.aria-valuemin]="0"
+          [attr.aria-valuemax]="travelReadiness().total"
+          [attr.aria-label]="'tripDetail.lifecycle.travelReadiness' | translate: { booked: travelReadiness().booked, total: travelReadiness().total }"
+        >
+          <div
+            class="h-full rounded-full bg-blue-600 transition-all dark:bg-blue-400"
+            [style.width.%]="travelReadiness().booked / travelReadiness().total * 100"
+          ></div>
+        </div>
+      } @else if (tripLifecycle() === 'inProgress') {
+        <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white" aria-live="polite">
+          {{ (tripConfirmations().length === 1 ? 'tripDetail.lifecycle.confirmationsAvailableOne' : 'tripDetail.lifecycle.confirmationsAvailable') | translate: { count: tripConfirmations().length } }}
+        </p>
+      } @else if (tripLifecycle() === 'reconciliation') {
+        @if (expectedSummary().missing > 0) {
+          <p class="mt-4 text-sm font-medium text-amber-800 dark:text-amber-300" aria-live="polite">
+            {{ (expectedSummary().missing === 1 ? 'tripDetail.lifecycle.missingExpensesOne' : 'tripDetail.lifecycle.missingExpenses') | translate: { missing: expectedSummary().missing } }}
+          </p>
+        } @else if (expectedChecklistPending()) {
+          <p class="mt-4 text-sm text-gray-700 dark:text-gray-300">
+            {{ 'tripDetail.lifecycle.checkingExpenses' | translate }}
+          </p>
+        } @else {
+          <p class="mt-4 text-sm text-amber-800 dark:text-amber-300">
+            {{ 'tripDetail.lifecycle.expenseChecklistUnavailable' | translate }}
+          </p>
+        }
+      }
+    </section>
+
     <!-- Train booking card -->
+    <ng-template #bookingsSection>
     <section aria-labelledby="train-booking-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between gap-4">
@@ -339,8 +389,10 @@
         }
       </div>
     </section>
+    </ng-template>
 
     <!-- Expenses section -->
+    <ng-template #expensesSection>
     <section aria-labelledby="expenses-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between">
@@ -619,8 +671,10 @@
         }
       </div>
     </section>
+    </ng-template>
 
     <!-- Booking confirmations section -->
+    <ng-template #confirmationsSection>
     <section aria-labelledby="booking-confirmations-heading" class="mt-6 rounded-xl bg-white shadow-sm dark:bg-gray-800">
       <div class="p-6">
         <div class="flex items-center justify-between">
@@ -717,6 +771,15 @@
         }
       </div>
     </section>
+    </ng-template>
+
+    @for (sectionKey of lifecycleSectionOrder(); track sectionKey) {
+      @switch (sectionKey) {
+        @case ('bookings') { <ng-container *ngTemplateOutlet="bookingsSection" /> }
+        @case ('confirmations') { <ng-container *ngTemplateOutlet="confirmationsSection" /> }
+        @case ('expenses') { <ng-container *ngTemplateOutlet="expensesSection" /> }
+      }
+    }
 
   } @else if (loadByIdStatus() === 'loading') {
     <!-- Loading state -->

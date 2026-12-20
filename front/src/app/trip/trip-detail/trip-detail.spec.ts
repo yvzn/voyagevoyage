@@ -50,6 +50,19 @@ const EN_TRANSLATIONS = {
     deleteConfirmButton: 'Confirm deletion',
     deleteCancelButton: 'Cancel',
     deleteError: 'An error occurred while deleting the trip. Please try again.',
+    lifecycle: {
+      upcoming: { title: 'Travel readiness', description: 'Check your travel arrangements before you leave.' },
+      inProgress: { title: 'Trip in progress', description: 'Quickly access the travel details and confirmations you need during your trip.' },
+      reconciliation: { title: 'Expense reconciliation', description: 'Review expected expenses and add anything still missing.' },
+      completed: { title: 'Trip complete', description: 'All expected expenses are accounted for. This trip is ready to keep as a record.' },
+      checkingExpenses: 'Checking expected expenses…',
+      confirmationsAvailableOne: '{{count}} booking confirmation available',
+      missingExpensesOne: '{{missing}} expected expense still needs attention',
+      travelReadiness: '{{booked}} of {{total}} travel arrangements booked',
+      confirmationsAvailable: '{{count}} booking confirmations available',
+      missingExpenses: '{{missing}} expected expenses still need attention',
+      expenseChecklistUnavailable: 'The expected-expense checklist is not available. You can still add expenses below.',
+    },
     expensesHeading: 'Expenses',
     addExpenseButton: 'Add expense',
     receiptIndicatorLabel: 'Expense has a receipt attached',
@@ -177,6 +190,42 @@ function expectedForExpense(expense: Expense): ExpectedExpensesResponse {
   };
 }
 
+function dateOffsetFromToday(offset: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+async function renderTripDetails(
+  trip: Trip,
+  expenses: Expense[] = [],
+  expectedExpenses: ExpectedExpensesResponse | null = null,
+) {
+  const store = TestBed.inject(MockStore);
+  store.overrideSelector(selectAllTrips, [trip]);
+  store.overrideSelector(selectAllExpenses, expenses);
+  store.overrideSelector(selectExpectedExpenses, expectedExpenses);
+  store.overrideSelector(selectExpectedExpensesTripId, expectedExpenses ? trip.id : null);
+  store.overrideSelector(selectExpectedExpensesLoadStatus, expectedExpenses ? 'success' : 'idle');
+  store.refreshState();
+
+  const fixture = TestBed.createComponent(TripDetailComponent);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  return fixture;
+}
+
+function sectionOrder(root: HTMLElement): string[] {
+  const ids = ['train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading', 'expenses-heading'];
+  return Array.from(root.querySelectorAll('section[aria-labelledby]'))
+    .map((section) => section.getAttribute('aria-labelledby') ?? '')
+    .filter((id) => ids.includes(id));
+}
+
 let alertQueryParamMap = new BehaviorSubject(convertToParamMap({}));
 
 // JSDOM does not implement HTMLDialogElement.showModal(); stub it globally
@@ -277,6 +326,119 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const text = compiled.textContent ?? '';
     expect(text).toContain('Planned');
+  });
+
+  it('should prioritize booking readiness before travel and keep every section available', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(1),
+      endDate: dateOffsetFromToday(3),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Travel readiness');
+    expect(compiled.textContent).toContain('0 of 2 travel arrangements booked');
+    expect(sectionOrder(compiled)).toEqual(['train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading', 'expenses-heading']);
+    // Card keeps only status: the booking sections below carry the actions.
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelectorAll('button').length).toBe(0);
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelectorAll('[role="progressbar"]').length).toBe(1);
+  });
+
+  it('should prioritize confirmations while the trip is in progress', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(0),
+      endDate: dateOffsetFromToday(1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip in progress');
+    expect(compiled.textContent).toContain('0 booking confirmations available');
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('button')).toBeNull();
+    expect(sectionOrder(compiled)).toEqual(['booking-confirmations-heading', 'train-booking-heading', 'hotel-booking-heading', 'expenses-heading']);
+    expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
+  });
+
+  it('should prioritize expense reconciliation after the trip when expected expenses are missing', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const fixture = await renderTripDetails(trip, [], {
+      summary: { total: 1, covered: 0, missing: 1 },
+      days: [{
+        date: trip.startDate,
+        role: 'first',
+        slots: [{
+          slotId: 'expected-slot-1',
+          category: ExpenseCategory.Train,
+          detail: 'Train',
+          state: 'missing',
+          expenseId: null,
+        }],
+      }],
+    });
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Expense reconciliation');
+    expect(compiled.textContent).toContain('1 expected expense still needs attention');
+    // No duplicate progress bar, list or button in the card: the expenses checklist has them.
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('[role="progressbar"]')).toBeNull();
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('li')).toBeNull();
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('button')).toBeNull();
+    expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
+  });
+
+  it('should show a completed summary only when a past trip has covered expected expenses', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const expense: Expense = {
+      id: 'expense-1',
+      tripId: trip.id,
+      date: trip.startDate,
+      category: ExpenseCategory.Train,
+      amount: 25,
+      description: 'Train',
+    };
+    const fixture = await renderTripDetails(trip, [expense], expectedForExpense(expense));
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip complete');
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('[role="progressbar"]')).toBeNull();
+    expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
+    expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
+    expect(compiled.querySelector('#train-booking-heading')).toBeTruthy();
+    expect(compiled.querySelector('#booking-confirmations-heading')).toBeTruthy();
+  });
+
+  it('should not claim the checklist is unavailable while it is still loading for a past trip', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(-2),
+      endDate: dateOffsetFromToday(-1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.textContent).toContain('Checking expected expenses');
+    expect(compiled.textContent).not.toContain('checklist is not available');
+  });
+
+  it('should use plural wording when there are no booking confirmations', async () => {
+    const trip = {
+      ...MOCK_TRIP,
+      startDate: dateOffsetFromToday(0),
+      endDate: dateOffsetFromToday(1),
+    };
+    const fixture = await renderTripDetails(trip);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('0 booking confirmations available');
   });
 
   it('should have a back to calendar link', async () => {

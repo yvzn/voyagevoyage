@@ -158,6 +158,31 @@
     "deleteConfirmButton": "Confirmer la suppression",
     "deleteCancelButton": "Annuler",
     "deleteError": "Une erreur est survenue lors de la suppression du déplacement. Veuillez réessayer.",
+    "lifecycle": {
+      "upcoming": {
+        "title": "Préparation du déplacement",
+        "description": "Vérifiez vos réservations avant le départ."
+      },
+      "inProgress": {
+        "title": "Déplacement en cours",
+        "description": "Accédez rapidement aux informations de voyage et aux confirmations dont vous avez besoin."
+      },
+      "reconciliation": {
+        "title": "Récapitulatif des dépenses",
+        "description": "Vérifiez les dépenses attendues et ajoutez celles qui manquent."
+      },
+      "completed": {
+        "title": "Déplacement terminé",
+        "description": "Toutes les dépenses attendues sont prises en compte. Ce déplacement peut être conservé comme archive."
+      },
+      "travelReadiness": "{{booked}} réservations sur {{total}} effectuées",
+      "confirmationsAvailable": "{{count}} confirmations de réservation disponibles",
+      "confirmationsAvailableOne": "{{count}} confirmation de réservation disponible",
+      "missingExpenses": "{{missing}} dépenses attendues restent à traiter",
+      "missingExpensesOne": "{{missing}} dépense attendue reste à traiter",
+      "checkingExpenses": "Vérification des dépenses attendues…",
+      "expenseChecklistUnavailable": "La liste des dépenses attendues n'est pas disponible. Vous pouvez tout de même ajouter des dépenses ci-dessous."
+    },
     "expensesHeading": "Dépenses",
     "addExpenseButton": "Ajouter une dépense",
     "addFrequentExpensesButton": "Dépenses fréquentes",
