@@ -199,8 +199,6 @@ export class TripDetailComponent {
     return {
       booked: Number(!!trip?.trainBooking) + Number(!!trip?.hotelBooking),
       total: 2,
-      missingTrain: !trip?.trainBooking,
-      missingHotel: !trip?.hotelBooking,
     };
   });
   protected readonly expectedChecklistPending = computed(() => {

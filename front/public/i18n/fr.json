@@ -175,22 +175,14 @@
         "title": "Déplacement terminé",
         "description": "Toutes les dépenses attendues sont prises en compte. Ce déplacement peut être conservé comme archive."
       },
-      "actionRequired": "Action requise",
       "travelReadiness": "{{booked}} réservations sur {{total}} effectuées",
-      "missingTrainBooking": "Réservation de train manquante",
-      "missingHotelBooking": "Réservation d'hôtel manquante",
-      "addTrainBooking": "Ajouter une réservation de train",
-      "addHotelBooking": "Ajouter une réservation d'hôtel",
       "confirmationsAvailable": "{{count}} confirmations de réservation disponibles",
       "confirmationsAvailableOne": "{{count}} confirmation de réservation disponible",
       "viewConfirmations": "Consulter les confirmations",
-      "expenseProgress": "{{covered}} dépenses attendues sur {{total}} prises en compte",
-      "expenseProgressOne": "{{covered}} dépense attendue sur {{total}} prise en compte",
       "missingExpenses": "{{missing}} dépenses attendues restent à traiter",
       "missingExpensesOne": "{{missing}} dépense attendue reste à traiter",
       "checkingExpenses": "Vérification des dépenses attendues…",
-      "expenseChecklistUnavailable": "La liste des dépenses attendues n'est pas disponible. Vous pouvez tout de même ajouter des dépenses ci-dessous.",
-      "addExpense": "Ajouter une dépense"
+      "expenseChecklistUnavailable": "La liste des dépenses attendues n'est pas disponible. Vous pouvez tout de même ajouter des dépenses ci-dessous."
     },
     "expensesHeading": "Dépenses",
     "addExpenseButton": "Ajouter une dépense",

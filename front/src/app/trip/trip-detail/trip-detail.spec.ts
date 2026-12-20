@@ -57,20 +57,12 @@ const EN_TRANSLATIONS = {
       completed: { title: 'Trip complete', description: 'All expected expenses are accounted for. This trip is ready to keep as a record.' },
       checkingExpenses: 'Checking expected expenses…',
       confirmationsAvailableOne: '{{count}} booking confirmation available',
-      expenseProgressOne: '{{covered}} of {{total}} expected expense accounted for',
       missingExpensesOne: '{{missing}} expected expense still needs attention',
-      actionRequired: 'Action required',
       travelReadiness: '{{booked}} of {{total}} travel arrangements booked',
-      missingTrainBooking: 'Train booking not added',
-      missingHotelBooking: 'Hotel booking not added',
-      addTrainBooking: 'Add train booking',
-      addHotelBooking: 'Add hotel booking',
       confirmationsAvailable: '{{count}} booking confirmations available',
       viewConfirmations: 'View booking confirmations',
-      expenseProgress: '{{covered}} of {{total}} expected expenses accounted for',
       missingExpenses: '{{missing}} expected expenses still need attention',
       expenseChecklistUnavailable: 'The expected-expense checklist is not available. You can still add expenses below.',
-      addExpense: 'Add an expense',
     },
     expensesHeading: 'Expenses',
     addExpenseButton: 'Add expense',
@@ -349,8 +341,9 @@ describe('TripDetailComponent — trip found', () => {
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Travel readiness');
     expect(compiled.textContent).toContain('0 of 2 travel arrangements booked');
     expect(sectionOrder(compiled)).toEqual(['train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading', 'expenses-heading']);
-    expect(compiled.textContent).toContain('Add train booking');
-    expect(compiled.textContent).toContain('Add hotel booking');
+    // Card keeps only status: the booking sections below carry the actions.
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelectorAll('button').length).toBe(0);
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelectorAll('[role="progressbar"]').length).toBe(1);
   });
 
   it('should prioritize confirmations while the trip is in progress', async () => {
@@ -391,12 +384,12 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Expense reconciliation');
-    expect(compiled.textContent).toContain('0 of 1 expected expense accounted for');
     expect(compiled.textContent).toContain('1 expected expense still needs attention');
-    expect(compiled.textContent).toContain('Action required');
-    expect(compiled.textContent).toContain('Train');
+    // No duplicate progress bar, list or button in the card: the expenses checklist has them.
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('[role="progressbar"]')).toBeNull();
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('li')).toBeNull();
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('button')).toBeNull();
     expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
-    expect(compiled.textContent).toContain('Add an expense');
   });
 
   it('should show a completed summary only when a past trip has covered expected expenses', async () => {
@@ -417,7 +410,7 @@ describe('TripDetailComponent — trip found', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip complete');
-    expect(compiled.textContent).toContain('1 of 1 expected expense accounted for');
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('[role="progressbar"]')).toBeNull();
     expect(sectionOrder(compiled)).toEqual(['expenses-heading', 'train-booking-heading', 'hotel-booking-heading', 'booking-confirmations-heading']);
     expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
     expect(compiled.querySelector('#train-booking-heading')).toBeTruthy();
