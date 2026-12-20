@@ -178,7 +178,6 @@
       "travelReadiness": "{{booked}} of {{total}} travel arrangements booked",
       "confirmationsAvailable": "{{count}} booking confirmations available",
       "confirmationsAvailableOne": "{{count}} booking confirmation available",
-      "viewConfirmations": "View booking confirmations",
       "missingExpenses": "{{missing}} expected expenses still need attention",
       "missingExpensesOne": "{{missing}} expected expense still needs attention",
       "checkingExpenses": "Checking expected expenses…",

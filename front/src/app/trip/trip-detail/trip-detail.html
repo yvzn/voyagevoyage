@@ -149,13 +149,6 @@
         <p class="mt-4 text-sm font-medium text-gray-900 dark:text-white" aria-live="polite">
           {{ (tripConfirmations().length === 1 ? 'tripDetail.lifecycle.confirmationsAvailableOne' : 'tripDetail.lifecycle.confirmationsAvailable') | translate: { count: tripConfirmations().length } }}
         </p>
-        <button
-          type="button"
-          (click)="scrollToConfirmations()"
-          class="mt-3 inline-flex cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:bg-blue-500 dark:hover:bg-blue-600"
-        >
-          {{ 'tripDetail.lifecycle.viewConfirmations' | translate }}
-        </button>
       } @else if (tripLifecycle() === 'reconciliation') {
         @if (expectedSummary().missing > 0) {
           <p class="mt-4 text-sm font-medium text-amber-800 dark:text-amber-300" aria-live="polite">
@@ -687,7 +680,6 @@
         <div class="flex items-center justify-between">
           <h2
             id="booking-confirmations-heading"
-            tabindex="-1"
             class="text-base font-semibold text-gray-900 dark:text-white"
           >
             {{ 'bookingConfirmation.sectionHeading' | translate }}

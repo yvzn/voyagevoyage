@@ -426,12 +426,6 @@ export class TripDetailComponent {
     this.isFormOpen.set(false);
   }
 
-  protected scrollToConfirmations(): void {
-    const heading = document.getElementById('booking-confirmations-heading');
-    heading?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    heading?.focus({ preventScroll: true });
-  }
-
   protected openTrainBookingForm(): void {
     this.isTrainBookingFormOpen.set(true);
   }

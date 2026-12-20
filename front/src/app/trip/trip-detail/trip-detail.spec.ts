@@ -60,7 +60,6 @@ const EN_TRANSLATIONS = {
       missingExpensesOne: '{{missing}} expected expense still needs attention',
       travelReadiness: '{{booked}} of {{total}} travel arrangements booked',
       confirmationsAvailable: '{{count}} booking confirmations available',
-      viewConfirmations: 'View booking confirmations',
       missingExpenses: '{{missing}} expected expenses still need attention',
       expenseChecklistUnavailable: 'The expected-expense checklist is not available. You can still add expenses below.',
     },
@@ -357,6 +356,7 @@ describe('TripDetailComponent — trip found', () => {
 
     expect(compiled.querySelector('#trip-lifecycle-heading')?.textContent?.trim()).toBe('Trip in progress');
     expect(compiled.textContent).toContain('0 booking confirmations available');
+    expect(compiled.querySelector('#trip-lifecycle-heading')?.closest('section')?.querySelector('button')).toBeNull();
     expect(sectionOrder(compiled)).toEqual(['booking-confirmations-heading', 'train-booking-heading', 'hotel-booking-heading', 'expenses-heading']);
     expect(compiled.querySelector('#expenses-heading')).toBeTruthy();
   });
@@ -439,25 +439,6 @@ describe('TripDetailComponent — trip found', () => {
     const fixture = await renderTripDetails(trip);
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('0 booking confirmations available');
-  });
-
-  it('should focus the confirmations heading from the in-progress shortcut', async () => {
-    const trip = {
-      ...MOCK_TRIP,
-      startDate: dateOffsetFromToday(0),
-      endDate: dateOffsetFromToday(1),
-    };
-    const fixture = await renderTripDetails(trip);
-    const compiled = fixture.nativeElement as HTMLElement;
-    const heading = compiled.querySelector('#booking-confirmations-heading') as HTMLElement;
-    heading.scrollIntoView = vi.fn();
-    const button = Array.from(compiled.querySelectorAll('button')).find((b) => b.textContent?.includes('View booking confirmations'));
-
-    expect(compiled.querySelector('a[href="#booking-confirmations-heading"]')).toBeNull();
-    button?.click();
-
-    expect(heading.scrollIntoView).toHaveBeenCalled();
-    expect(document.activeElement).toBe(heading);
   });
 
   it('should have a back to calendar link', async () => {

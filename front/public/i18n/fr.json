@@ -178,7 +178,6 @@
       "travelReadiness": "{{booked}} réservations sur {{total}} effectuées",
       "confirmationsAvailable": "{{count}} confirmations de réservation disponibles",
       "confirmationsAvailableOne": "{{count}} confirmation de réservation disponible",
-      "viewConfirmations": "Consulter les confirmations",
       "missingExpenses": "{{missing}} dépenses attendues restent à traiter",
       "missingExpensesOne": "{{missing}} dépense attendue reste à traiter",
       "checkingExpenses": "Vérification des dépenses attendues…",
