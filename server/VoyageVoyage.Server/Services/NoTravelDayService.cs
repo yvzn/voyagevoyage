@@ -16,13 +16,13 @@ public class NoTravelDayService(
         return user.Id;
     }
 
-    public async Task<List<NoTravelDay>> GetForCurrentUserAsync()
+    public async Task<List<NoTravelDay>> GetForCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         return await db.NoTravelDays
             .Where(day => day.UserId == userId)
             .OrderBy(day => day.StartDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<NoTravelDay> CreateAsync(NoTravelDayRequest request)

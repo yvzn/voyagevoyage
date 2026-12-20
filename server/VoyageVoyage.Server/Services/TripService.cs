@@ -38,12 +38,12 @@ public class TripService(
         return user.Id;
     }
 
-    public async Task<IReadOnlyList<Trip>> GetAllAsync()
+    public async Task<IReadOnlyList<Trip>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         return await db.Trips
             .Where(t => t.UserId == userId)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Trip?> GetByIdAsync(string id)

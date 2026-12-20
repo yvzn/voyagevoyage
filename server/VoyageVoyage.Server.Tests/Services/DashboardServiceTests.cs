@@ -82,7 +82,7 @@ public class DashboardServiceTests
     public async Task GetStateAsync_ReportsFailingSectionWithoutFailingOthers()
     {
         var failingTrips = Substitute.For<ITripService>();
-        failingTrips.GetAllAsync().Returns<Task<IReadOnlyList<Trip>>>(_ => throw new InvalidOperationException("boom"));
+        failingTrips.GetAllAsync(Arg.Any<CancellationToken>()).Returns<Task<IReadOnlyList<Trip>>>(_ => throw new InvalidOperationException("boom"));
         var (service, _) = CreateService(services => services.AddScoped(_ => failingTrips));
 
         var state = await service.GetStateAsync();
@@ -92,5 +92,25 @@ public class DashboardServiceTests
         Assert.Equal(DashboardSectionStatus.Ok, state.TravelConstraints.Status);
         Assert.Equal(DashboardSectionStatus.Ok, state.Vouchers.Status);
         Assert.Equal(DashboardSectionStatus.Ok, state.Alerts.Status);
+    }
+
+    [Fact]
+    public async Task GetStateAsync_PropagatesCallerCancellationToSections()
+    {
+        var token = default(CancellationToken);
+        var blockingTrips = Substitute.For<ITripService>();
+        blockingTrips.GetAllAsync(Arg.Any<CancellationToken>()).Returns(async ci =>
+        {
+            token = ci.Arg<CancellationToken>();
+            await Task.Delay(Timeout.Infinite, token);
+            return (IReadOnlyList<Trip>)[];
+        });
+        var (service, _) = CreateService(services => services.AddScoped(_ => blockingTrips));
+        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.GetStateAsync(cts.Token));
+
+        Assert.True(token.CanBeCanceled);
+        Assert.True(token.IsCancellationRequested);
     }
 }

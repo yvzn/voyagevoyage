@@ -20,17 +20,17 @@ public class SchoolHolidayService(
         return user.Id;
     }
 
-    public async Task<List<SchoolHoliday>> GetForCurrentUserAsync()
+    public async Task<List<SchoolHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
-        var constraints = await constraintsService.GetAsync();
+        var constraints = await constraintsService.GetAsync(cancellationToken);
         var zones = constraints?.SchoolHolidayZones ?? [];
 
         // Fetch user-specific (ICS-imported) school holidays — single partition query.
         var userHolidays = await db.SchoolHolidays
             .Where(h => h.UserId == userId)
             .OrderBy(h => h.StartDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         if (zones.Count == 0)
             return userHolidays;
@@ -40,7 +40,7 @@ public class SchoolHolidayService(
         var systemHolidays = await db.SchoolHolidays
             .Where(h => h.UserId == SchoolHoliday.SystemUserId && zones.Contains(h.Zone))
             .OrderBy(h => h.StartDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return [.. systemHolidays, .. userHolidays];
     }

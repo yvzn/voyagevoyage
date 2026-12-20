@@ -8,7 +8,7 @@ namespace VoyageVoyage.Server.Services;
 public interface ITripService
 {
     /// <summary>Returns all trips.</summary>
-    Task<IReadOnlyList<Trip>> GetAllAsync();
+    Task<IReadOnlyList<Trip>> GetAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Returns a trip by its identifier, or null if not found.</summary>
     Task<Trip?> GetByIdAsync(string id);

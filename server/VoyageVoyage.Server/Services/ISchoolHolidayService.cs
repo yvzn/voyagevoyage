@@ -11,7 +11,7 @@ public interface ISchoolHolidayService
     /// Returns all school holidays visible to the current user:
     /// system-imported periods for the user's configured zones, plus user-imported (ICS) periods.
     /// </summary>
-    Task<List<SchoolHoliday>> GetForCurrentUserAsync();
+    Task<List<SchoolHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Imports school holidays from an ICS file for the current user.

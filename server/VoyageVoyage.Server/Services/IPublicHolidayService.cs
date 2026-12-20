@@ -11,7 +11,7 @@ public interface IPublicHolidayService
     /// Returns all public holidays visible to the current user:
     /// system-imported holidays for the user's configured regions, plus user-imported (ICS) holidays.
     /// </summary>
-    Task<List<PublicHoliday>> GetForCurrentUserAsync();
+    Task<List<PublicHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Imports public holidays from an ICS file for the current user.

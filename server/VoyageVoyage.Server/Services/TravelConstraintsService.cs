@@ -20,12 +20,12 @@ public class TravelConstraintsService(
         return user.Id;
     }
 
-    public async Task<TravelConstraints?> GetAsync()
+    public async Task<TravelConstraints?> GetAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         return await db.TravelConstraints
             .Where(c => c.UserId == userId)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<TravelConstraints> UpsertAsync(UpdateTravelConstraintsRequest request)
