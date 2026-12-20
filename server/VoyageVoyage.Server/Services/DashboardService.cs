@@ -19,39 +19,28 @@ public class DashboardService(IServiceScopeFactory scopeFactory, ILogger<Dashboa
     /// </summary>
     internal static readonly TimeSpan SqlCommandTimeout = TimeSpan.FromSeconds(45);
 
-    /// <summary>
-    /// Overall deadline for the whole request. Slightly above <see cref="SqlCommandTimeout"/> so the SQL
-    /// timeout fires first and the section reports its own error, while the deadline still bounds sections
-    /// that stall outside a SQL command (e.g. waiting for a pooled connection).
-    /// </summary>
-    internal static readonly TimeSpan RequestDeadline = TimeSpan.FromSeconds(50);
-
     public async Task<DashboardState> GetStateAsync(CancellationToken cancellationToken = default)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(RequestDeadline);
-        var token = deadline.Token;
-
         var trips = LoadSectionAsync<IReadOnlyList<Trip>>(
-            "trips", (sp, ct) => sp.GetRequiredService<ITripService>().GetAllAsync(ct), cancellationToken, token);
+            "trips", (sp, ct) => sp.GetRequiredService<ITripService>().GetAllAsync(ct), cancellationToken);
         var constraints = LoadSectionAsync<TravelConstraints?>(
-            "travelConstraints", (sp, ct) => sp.GetRequiredService<ITravelConstraintsService>().GetAsync(ct), cancellationToken, token);
+            "travelConstraints", (sp, ct) => sp.GetRequiredService<ITravelConstraintsService>().GetAsync(ct), cancellationToken);
         var publicHolidays = LoadSectionAsync<IReadOnlyList<PublicHoliday>>(
-            "publicHolidays", async (sp, ct) => await sp.GetRequiredService<IPublicHolidayService>().GetForCurrentUserAsync(ct), cancellationToken, token);
+            "publicHolidays", async (sp, ct) => await sp.GetRequiredService<IPublicHolidayService>().GetForCurrentUserAsync(ct), cancellationToken);
         var schoolHolidays = LoadSectionAsync<IReadOnlyList<SchoolHoliday>>(
-            "schoolHolidays", async (sp, ct) => await sp.GetRequiredService<ISchoolHolidayService>().GetForCurrentUserAsync(ct), cancellationToken, token);
+            "schoolHolidays", async (sp, ct) => await sp.GetRequiredService<ISchoolHolidayService>().GetForCurrentUserAsync(ct), cancellationToken);
         var personalLeaves = LoadSectionAsync<IReadOnlyList<PersonalLeave>>(
-            "personalLeaves", async (sp, ct) => await sp.GetRequiredService<IPersonalLeaveService>().GetForCurrentUserAsync(ct), cancellationToken, token);
+            "personalLeaves", async (sp, ct) => await sp.GetRequiredService<IPersonalLeaveService>().GetForCurrentUserAsync(ct), cancellationToken);
         var noTravelDays = LoadSectionAsync<IReadOnlyList<NoTravelDay>>(
-            "noTravelDays", async (sp, ct) => await sp.GetRequiredService<INoTravelDayService>().GetForCurrentUserAsync(ct), cancellationToken, token);
+            "noTravelDays", async (sp, ct) => await sp.GetRequiredService<INoTravelDayService>().GetForCurrentUserAsync(ct), cancellationToken);
         var vouchers = LoadSectionAsync<IReadOnlyList<Voucher>>("vouchers", async (sp, ct) =>
         {
             var user = sp.GetRequiredService<ICurrentUserService>().GetCurrentUser()
                 ?? throw new InvalidOperationException("No authenticated user is available.");
             return (await sp.GetRequiredService<IVoucherService>().GetUserVouchersAsync(user.Id, ct)).ToList();
-        }, cancellationToken, token);
+        }, cancellationToken);
         var alerts = LoadSectionAsync<IReadOnlyList<AnomalyAlert>>(
-            "alerts", (sp, ct) => sp.GetRequiredService<IAnomalyDetectionService>().GetAlertsAsync(AlertStatus.New, ct), cancellationToken, token);
+            "alerts", (sp, ct) => sp.GetRequiredService<IAnomalyDetectionService>().GetAlertsAsync(AlertStatus.New, ct), cancellationToken);
 
         await Task.WhenAll(trips, constraints, publicHolidays, schoolHolidays, personalLeaves, noTravelDays, vouchers, alerts);
 
@@ -69,8 +58,7 @@ public class DashboardService(IServiceScopeFactory scopeFactory, ILogger<Dashboa
     private async Task<DashboardSection<T>> LoadSectionAsync<T>(
         string name,
         Func<IServiceProvider, CancellationToken, Task<T>> load,
-        CancellationToken callerToken,
-        CancellationToken token)
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -82,17 +70,17 @@ public class DashboardService(IServiceScopeFactory scopeFactory, ILogger<Dashboa
             if (db.Database.IsRelational())
                 db.Database.SetCommandTimeout(SqlCommandTimeout);
 
-            var data = await load(scope.ServiceProvider, token);
+            var data = await load(scope.ServiceProvider, cancellationToken);
             return new DashboardSection<T>(DashboardSectionStatus.Ok, data);
         }
-        catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Client disconnected: nobody is waiting for the response, don't report it as a section failure.
             throw;
         }
         catch (Exception ex)
         {
-            // Includes SQL command timeouts and the request deadline: the section degrades to Error status.
+            // Includes SQL command timeouts: the section degrades to Error status.
             logger.LogError(ex, "Failed to load dashboard section {Section}.", name);
             return new DashboardSection<T>(DashboardSectionStatus.Error, default);
         }
