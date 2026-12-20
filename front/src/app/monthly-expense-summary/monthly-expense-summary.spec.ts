@@ -65,32 +65,14 @@ describe('MonthlyExpenseSummaryComponent', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    const holiday = element.querySelector<HTMLButtonElement>(
-      'button[aria-label="Public holiday: Test holiday"]',
+    const holiday = element.querySelector<HTMLElement>(
+      '[role="img"][aria-label="Public holiday: Test holiday"]',
     );
-    const missing = element.querySelector<HTMLButtonElement>(
-      'button[aria-label="No expense recorded — review required"]',
+    const missing = element.querySelector<HTMLElement>(
+      '[role="img"][aria-label="No expense recorded — review required"]',
     );
 
-    expect(holiday?.title).toBe('Public holiday: Test holiday');
-    expect(holiday?.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(
-      'Public holiday: Test holiday',
-    );
-    expect(missing).toBeTruthy();
-
-    holiday?.click();
-    fixture.detectChanges();
-    expect(holiday?.querySelector('[role="tooltip"]')?.classList).toContain('visible');
-
-    document.body.click();
-    fixture.detectChanges();
-    expect(holiday?.querySelector('[role="tooltip"]')?.classList).not.toContain('visible');
-
-    holiday?.click();
-    fixture.detectChanges();
-    expect(holiday?.querySelector('[role="tooltip"]')?.classList).toContain('visible');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
-    expect(holiday?.querySelector('[role="tooltip"]')?.classList).not.toContain('visible');
+    expect(holiday?.getAttribute('title')).toBe('Public holiday: Test holiday');
+    expect(missing?.getAttribute('title')).toBe('No expense recorded — review required');
   });
 });

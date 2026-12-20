@@ -41,10 +41,6 @@ import { getTripStatusDotClass } from '../trip/trip-status.utils';
   imports: [CommonModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './monthly-expense-summary.html',
-  host: {
-    '(document:click)': 'hideStatusTooltip()',
-    '(document:keydown.escape)': 'hideStatusTooltip()',
-  },
 })
 export class MonthlyExpenseSummaryComponent {
   private readonly store = inject(Store);
@@ -56,7 +52,6 @@ export class MonthlyExpenseSummaryComponent {
 
   protected readonly selectedMonth = signal(new Date());
   protected readonly selectedCell = signal<MonthlySummaryCell | null>(null);
-  protected readonly activeStatusTooltipId = signal<string | null>(null);
   protected readonly ExpenseCategory = ExpenseCategory;
   protected readonly getTripStatusDotClass = getTripStatusDotClass;
   protected readonly summaryCategories = MONTHLY_SUMMARY_CATEGORIES;
@@ -297,18 +292,6 @@ export class MonthlyExpenseSummaryComponent {
       status: this.translateService.instant(`tripStatus.${status.tripStatus}`),
       destination: status.destination,
     });
-  }
-
-  protected toggleStatusTooltip(tooltipId: string, event: Event): void {
-    // Keep the document-level click handler from closing the tooltip right away.
-    event.stopPropagation();
-    this.activeStatusTooltipId.update((current) => (current === tooltipId ? null : tooltipId));
-  }
-
-  protected hideStatusTooltip(): void {
-    if (this.activeStatusTooltipId() !== null) {
-      this.activeStatusTooltipId.set(null);
-    }
   }
 
   protected getSourceExpenseLabel(expense: Expense): string {
