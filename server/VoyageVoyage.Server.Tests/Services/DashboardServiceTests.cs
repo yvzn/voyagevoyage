@@ -113,4 +113,46 @@ public class DashboardServiceTests
         Assert.True(token.CanBeCanceled);
         Assert.True(token.IsCancellationRequested);
     }
+
+    [Fact]
+    public async Task GetStateAsync_FetchesTravelConstraintsOnlyOnce()
+    {
+        var constraintsService = Substitute.For<ITravelConstraintsService>();
+        constraintsService.GetAsync(Arg.Any<CancellationToken>())
+            .Returns(new TravelConstraints { UserId = UserId, PublicHolidayRegions = ["region-a"], SchoolHolidayZones = ["zone-a"] });
+        var (service, provider) = CreateService(services => services.AddScoped(_ => constraintsService));
+
+        using (var scope = provider.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.PublicHolidays.Add(new PublicHoliday { Id = "ph1", UserId = PublicHoliday.SystemUserId, Region = "region-a", Name = "Holiday A", Date = new DateOnly(2030, 5, 1) });
+            db.SchoolHolidays.Add(new SchoolHoliday { Id = "sh1", UserId = SchoolHoliday.SystemUserId, Zone = "zone-a", Name = "Break A", StartDate = new DateOnly(2030, 2, 1), EndDate = new DateOnly(2030, 2, 8) });
+            await db.SaveChangesAsync();
+        }
+
+        var state = await service.GetStateAsync();
+
+        await constraintsService.Received(1).GetAsync(Arg.Any<CancellationToken>());
+        Assert.Equal(DashboardSectionStatus.Ok, state.PublicHolidays.Status);
+        Assert.Equal(DashboardSectionStatus.Ok, state.SchoolHolidays.Status);
+        Assert.Equal("ph1", Assert.Single(state.PublicHolidays.Data!).Id);
+        Assert.Equal("sh1", Assert.Single(state.SchoolHolidays.Data!).Id);
+    }
+
+    [Fact]
+    public async Task GetStateAsync_WhenConstraintsFail_HolidaySectionsReportErrorToo()
+    {
+        var constraintsService = Substitute.For<ITravelConstraintsService>();
+        constraintsService.GetAsync(Arg.Any<CancellationToken>())
+            .Returns<Task<TravelConstraints?>>(_ => throw new InvalidOperationException("boom"));
+        var (service, _) = CreateService(services => services.AddScoped(_ => constraintsService));
+
+        var state = await service.GetStateAsync();
+
+        await constraintsService.Received(1).GetAsync(Arg.Any<CancellationToken>());
+        Assert.Equal(DashboardSectionStatus.Error, state.TravelConstraints.Status);
+        Assert.Equal(DashboardSectionStatus.Error, state.PublicHolidays.Status);
+        Assert.Equal(DashboardSectionStatus.Error, state.SchoolHolidays.Status);
+        Assert.Equal(DashboardSectionStatus.Ok, state.Trips.Status);
+    }
 }

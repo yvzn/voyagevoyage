@@ -14,6 +14,12 @@ public interface ISchoolHolidayService
     Task<List<SchoolHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Same as <see cref="GetForCurrentUserAsync(CancellationToken)"/> but uses already-loaded travel constraints
+    /// instead of querying them again (<c>null</c> means the user has no constraints configured).
+    /// </summary>
+    Task<List<SchoolHoliday>> GetForCurrentUserAsync(TravelConstraints? constraints, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Imports school holidays from an ICS file for the current user.
     /// Existing user-imported school holidays are replaced.
     /// </summary>

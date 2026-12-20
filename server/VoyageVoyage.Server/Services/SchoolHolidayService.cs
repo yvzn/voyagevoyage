@@ -22,8 +22,15 @@ public class SchoolHolidayService(
 
     public async Task<List<SchoolHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default)
     {
-        var userId = GetCurrentUserId();
+        // Resolve the user first so an unauthenticated call fails before any query.
+        GetCurrentUserId();
         var constraints = await constraintsService.GetAsync(cancellationToken);
+        return await GetForCurrentUserAsync(constraints, cancellationToken);
+    }
+
+    public async Task<List<SchoolHoliday>> GetForCurrentUserAsync(TravelConstraints? constraints, CancellationToken cancellationToken = default)
+    {
+        var userId = GetCurrentUserId();
         var zones = constraints?.SchoolHolidayZones ?? [];
 
         // Fetch user-specific (ICS-imported) school holidays — single partition query.

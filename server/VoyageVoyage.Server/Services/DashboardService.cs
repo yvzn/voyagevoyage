@@ -25,10 +25,16 @@ public class DashboardService(IServiceScopeFactory scopeFactory, ILogger<Dashboa
             "trips", (sp, ct) => sp.GetRequiredService<ITripService>().GetAllAsync(ct), cancellationToken);
         var constraints = LoadSectionAsync<TravelConstraints?>(
             "travelConstraints", (sp, ct) => sp.GetRequiredService<ITravelConstraintsService>().GetAsync(ct), cancellationToken);
+        // The holiday sections depend on the travel constraints: reuse the result of the section above
+        // instead of letting each holiday service query them again (1 query instead of 3).
+        // If the constraints failed to load, the holiday sections report Error too: before, they ran the same
+        // query and failed with it, and silently falling back to "no constraints" would return incomplete data.
         var publicHolidays = LoadSectionAsync<IReadOnlyList<PublicHoliday>>(
-            "publicHolidays", async (sp, ct) => await sp.GetRequiredService<IPublicHolidayService>().GetForCurrentUserAsync(ct), cancellationToken);
+            "publicHolidays", async (sp, ct) =>
+                await sp.GetRequiredService<IPublicHolidayService>().GetForCurrentUserAsync(await GetLoadedConstraintsAsync(constraints), ct), cancellationToken);
         var schoolHolidays = LoadSectionAsync<IReadOnlyList<SchoolHoliday>>(
-            "schoolHolidays", async (sp, ct) => await sp.GetRequiredService<ISchoolHolidayService>().GetForCurrentUserAsync(ct), cancellationToken);
+            "schoolHolidays", async (sp, ct) =>
+                await sp.GetRequiredService<ISchoolHolidayService>().GetForCurrentUserAsync(await GetLoadedConstraintsAsync(constraints), ct), cancellationToken);
         var personalLeaves = LoadSectionAsync<IReadOnlyList<PersonalLeave>>(
             "personalLeaves", async (sp, ct) => await sp.GetRequiredService<IPersonalLeaveService>().GetForCurrentUserAsync(ct), cancellationToken);
         var noTravelDays = LoadSectionAsync<IReadOnlyList<NoTravelDay>>(
@@ -53,6 +59,14 @@ public class DashboardService(IServiceScopeFactory scopeFactory, ILogger<Dashboa
             noTravelDays.Result,
             vouchers.Result,
             alerts.Result);
+    }
+
+    private static async Task<TravelConstraints?> GetLoadedConstraintsAsync(Task<DashboardSection<TravelConstraints?>> constraints)
+    {
+        var section = await constraints;
+        return section.Status == DashboardSectionStatus.Ok
+            ? section.Data
+            : throw new InvalidOperationException("Travel constraints could not be loaded.");
     }
 
     private async Task<DashboardSection<T>> LoadSectionAsync<T>(
