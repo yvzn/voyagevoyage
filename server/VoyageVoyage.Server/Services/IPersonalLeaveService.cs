@@ -8,7 +8,7 @@ namespace VoyageVoyage.Server.Services;
 public interface IPersonalLeaveService
 {
     /// <summary>Returns all personal leave periods for the current user, ordered by start date.</summary>
-    Task<List<PersonalLeave>> GetForCurrentUserAsync();
+    Task<List<PersonalLeave>> GetForCurrentUserAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Creates a new personal leave period for the current user.</summary>
     Task<PersonalLeave> CreateAsync(CreatePersonalLeaveRequest request);

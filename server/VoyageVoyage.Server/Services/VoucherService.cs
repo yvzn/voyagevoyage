@@ -6,7 +6,7 @@ namespace VoyageVoyage.Server.Services;
 
 public class VoucherService(ApplicationDbContext dbContext) : IVoucherService
 {
-    public async Task<IEnumerable<Voucher>> GetUserVouchersAsync(string userId)
+    public async Task<IEnumerable<Voucher>> GetUserVouchersAsync(string userId, CancellationToken cancellationToken = default)
     {
         return await dbContext.Vouchers
             .Where(v => v.UserId == userId)
@@ -14,7 +14,7 @@ public class VoucherService(ApplicationDbContext dbContext) : IVoucherService
             .ThenBy(v => v.ExpirationDate == null)
             .ThenBy(v => v.ExpirationDate)
             .ThenBy(v => v.Code)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Voucher> CreateVoucherAsync(string userId, CreateVoucherRequest request)

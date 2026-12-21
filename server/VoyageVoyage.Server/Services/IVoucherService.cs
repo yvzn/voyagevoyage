@@ -4,7 +4,7 @@ namespace VoyageVoyage.Server.Services;
 
 public interface IVoucherService
 {
-    Task<IEnumerable<Voucher>> GetUserVouchersAsync(string userId);
+    Task<IEnumerable<Voucher>> GetUserVouchersAsync(string userId, CancellationToken cancellationToken = default);
 
     Task<Voucher> CreateVoucherAsync(string userId, CreateVoucherRequest request);
 

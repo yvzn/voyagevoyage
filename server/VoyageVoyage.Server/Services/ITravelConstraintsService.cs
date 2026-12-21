@@ -11,7 +11,7 @@ public interface ITravelConstraintsService
     /// Returns the travel constraints for the current user,
     /// or null if no constraints have been configured yet.
     /// </summary>
-    Task<TravelConstraints?> GetAsync();
+    Task<TravelConstraints?> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates or replaces the travel constraints for the current user.

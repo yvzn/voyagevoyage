@@ -20,17 +20,17 @@ public class PublicHolidayService(
         return user.Id;
     }
 
-    public async Task<List<PublicHoliday>> GetForCurrentUserAsync()
+    public async Task<List<PublicHoliday>> GetForCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
-        var constraints = await constraintsService.GetAsync();
+        var constraints = await constraintsService.GetAsync(cancellationToken);
         var regions = constraints?.PublicHolidayRegions ?? [];
 
         // Fetch user-specific (ICS-imported) holidays — single partition query.
         var userHolidays = await db.PublicHolidays
             .Where(h => h.UserId == userId)
             .OrderBy(h => h.Date)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         if (regions.Count == 0)
             return userHolidays;
@@ -40,7 +40,7 @@ public class PublicHolidayService(
         var systemHolidays = await db.PublicHolidays
             .Where(h => h.UserId == PublicHoliday.SystemUserId && regions.Contains(h.Region))
             .OrderBy(h => h.Date)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return [.. systemHolidays, .. userHolidays];
     }

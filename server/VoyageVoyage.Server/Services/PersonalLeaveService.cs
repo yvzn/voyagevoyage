@@ -20,13 +20,13 @@ public class PersonalLeaveService(
         return user.Id;
     }
 
-    public async Task<List<PersonalLeave>> GetForCurrentUserAsync()
+    public async Task<List<PersonalLeave>> GetForCurrentUserAsync(CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         return await db.PersonalLeaves
             .Where(l => l.UserId == userId)
             .OrderBy(l => l.StartDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<PersonalLeave> CreateAsync(CreatePersonalLeaveRequest request)
