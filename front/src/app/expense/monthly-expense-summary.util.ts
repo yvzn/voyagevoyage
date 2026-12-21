@@ -310,7 +310,11 @@ export function buildMonthlyExpenseSummary(
       isDayOff: dayIsOff,
       statuses,
       needsExpenseReview:
-        dayExpenses.length === 0 && statuses.length === 0 && !dayIsOff && isoDate <= todayIso,
+        dayExpenses.length === 0 &&
+        statuses.length === 0 &&
+        !dayIsOff &&
+        dayTotal === 0 &&
+        isoDate <= todayIso,
       cells,
       dayTotal,
     });

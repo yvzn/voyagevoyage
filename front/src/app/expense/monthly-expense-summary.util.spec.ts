@@ -209,13 +209,13 @@ describe('buildMonthlyExpenseSummary', () => {
     expect(byDate.get('2026-02-27')?.needsExpenseReview).toBe(false);
   });
 
-  it('still flags working days that only have a computed remote-work allowance', () => {
+  it('does not flag working days that only have a computed remote-work allowance', () => {
     const summary = buildMonthlyExpenseSummary([], 2026, 1, [rule], [], [], [], new Date(2026, 2, 1));
     const monday = summary.days[1];
 
     expect(monday.cells[ExpenseCategory.RemoteWork]?.net).toBe(12);
     expect(monday.dayTotal).toBeGreaterThan(0);
-    expect(monday.needsExpenseReview).toBe(true);
+    expect(monday.needsExpenseReview).toBe(false);
   });
 
   it('keeps remote-work allowance on no-travel days', () => {

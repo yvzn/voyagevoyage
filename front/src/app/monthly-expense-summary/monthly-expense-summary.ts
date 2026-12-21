@@ -33,7 +33,7 @@ import { PersonalLeaveActions } from '../personal-leave/store/personal-leave.act
 import { selectAllPersonalLeaves } from '../personal-leave/store/personal-leave.selectors';
 import { TripActions } from '../trip/store/trip.actions';
 import { selectAllTrips } from '../trip/store/trip.selectors';
-import { getTripStatusDotClass } from '../trip/trip-status.utils';
+import { getTripStatusClass } from '../trip/trip-status.utils';
 
 @Component({
   selector: 'app-monthly-expense-summary',
@@ -41,10 +41,6 @@ import { getTripStatusDotClass } from '../trip/trip-status.utils';
   imports: [CommonModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './monthly-expense-summary.html',
-  host: {
-    '(document:click)': 'hideStatusTooltip()',
-    '(document:keydown.escape)': 'hideStatusTooltip()',
-  },
 })
 export class MonthlyExpenseSummaryComponent {
   private readonly store = inject(Store);
@@ -56,9 +52,8 @@ export class MonthlyExpenseSummaryComponent {
 
   protected readonly selectedMonth = signal(new Date());
   protected readonly selectedCell = signal<MonthlySummaryCell | null>(null);
-  protected readonly activeStatusTooltipId = signal<string | null>(null);
   protected readonly ExpenseCategory = ExpenseCategory;
-  protected readonly getTripStatusDotClass = getTripStatusDotClass;
+  protected readonly getTripStatusClass = getTripStatusClass;
   protected readonly summaryCategories = MONTHLY_SUMMARY_CATEGORIES;
   protected readonly monthNames = Array.from({ length: 12 }, (_, monthIndex) =>
     new Intl.DateTimeFormat(this.localeService.currentLocale(), { month: 'long' }).format(
@@ -297,18 +292,6 @@ export class MonthlyExpenseSummaryComponent {
       status: this.translateService.instant(`tripStatus.${status.tripStatus}`),
       destination: status.destination,
     });
-  }
-
-  protected toggleStatusTooltip(tooltipId: string, event: Event): void {
-    // Keep the document-level click handler from closing the tooltip right away.
-    event.stopPropagation();
-    this.activeStatusTooltipId.update((current) => (current === tooltipId ? null : tooltipId));
-  }
-
-  protected hideStatusTooltip(): void {
-    if (this.activeStatusTooltipId() !== null) {
-      this.activeStatusTooltipId.set(null);
-    }
   }
 
   protected getSourceExpenseLabel(expense: Expense): string {
